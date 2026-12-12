@@ -913,93 +913,93 @@ button {
   padding: 45px;
 }
 
-.timeline {
-  position: relative;
-  margin-top: 20px;
+.poruwa-event {
+  text-align: center;
 }
 
-.timeline::before {
-  content: "";
-  position: absolute;
-  left: 140px;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: #d4af37;
+.poruwa-event-intro {
+  margin-bottom: 28px;
+  font-family: var(--font-script);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.15;
+  color: var(--royal-blue);
 }
 
-.timeline-item {
+.poruwa-event-main {
   display: grid;
-  grid-template-columns: 110px 30px 1fr;
-  gap: 20px;
-  align-items: flex-start;
-  margin-bottom: 35px;
-  position: relative;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  border-top: 1px solid rgba(201, 168, 76, 0.45);
+  border-bottom: 1px solid rgba(201, 168, 76, 0.45);
 }
 
-.timeline-time {
-  font-family: 'Cormorant Garamond', serif;
-  color: #d4af37;
-  font-size: 22px;
-  font-weight: 600;
-  text-align: right;
-}
-
-.timeline-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #d4af37;
-  border: 4px solid rgba(255, 255, 255, 0.15);
-  margin-top: 5px;
-}
-
-.timeline-content {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 18px;
-  padding: 18px 22px;
-  transition: 0.3s;
-}
-
-.timeline-content:hover {
-  transform: translateX(8px);
-  background: rgba(212, 175, 55, 0.12);
-}
-
-.timeline-content h3 {
-  font-family: 'Cormorant Garamond', serif;
-  color: #d4af37;
-  margin-bottom: 8px;
-  font-size: 28px;
-}
-
-.timeline-content p {
-  font-family: 'Lato', sans-serif;
-  color: #0b0101;
-  line-height: 1.7;
-}
-
-.timeline-title-row {
+.poruwa-event-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 14px;
+  text-align: left;
 }
 
-.timeline-title-row h3 { margin: 0; }
-
-.timeline-icon {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  border-radius: 50%;
+.poruwa-event-icon {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  line-height: 1;
-  background: rgba(201, 168, 76, 0.14);
-  border: 1px solid rgba(201, 168, 76, 0.35);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(201, 168, 76, 0.55);
+  border-radius: 50%;
+  color: var(--gold);
+  background: rgba(201, 168, 76, 0.12);
+  font-size: 1.35rem;
+}
+
+.poruwa-event-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.poruwa-event-item p {
+  color: var(--royal-blue);
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.poruwa-event-divider {
+  width: 1px;
+  height: 72px;
+  background: rgba(201, 168, 76, 0.45);
+}
+
+.poruwa-ceremony-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+  padding: 12px 20px;
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  border-radius: 999px;
+  background: rgba(201, 168, 76, 0.1);
+  color: var(--text-muted);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+}
+
+.poruwa-ceremony-time strong {
+  color: var(--royal-blue);
+  font-size: 1.35rem;
 }
 
 /* =====================================================
@@ -1431,26 +1431,26 @@ button {
 ===================================================== */
 @media (max-width: 768px) {
 
-  .timeline::before {
-    left: 18px;
-  }
-
-  .timeline-item {
-    grid-template-columns: 1fr;
-    padding-left: 45px;
-  }
-
-  .timeline-time {
-    text-align: left;
-    margin-bottom: 5px;
-  }
-
-  .timeline-dot {
-    position: absolute;
-    left: 10px;
-  }
-
   .poruwa-card { padding: 30px 20px; }
+
+  .poruwa-event-main {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .poruwa-event-divider {
+    width: 100%;
+    height: 1px;
+  }
+
+  .poruwa-event-item {
+    justify-content: flex-start;
+  }
+
+  .poruwa-ceremony-time {
+    flex-direction: column;
+    gap: 4px;
+  }
 
   .butterfly svg {
     animation: color-transition 8s linear infinite;
