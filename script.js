@@ -951,19 +951,31 @@ function animateConfetti() {
 /* =========================================================
    SHARE INVITATION
 ========================================================= */
+/* =========================================================
+   SHARE INVITATION (Direct WhatsApp Share)
+========================================================= */
 function shareInvitation() {
-  const url = window.location.href;
-  const title = 'You are invited! — Ashan & Dilini Wedding';
-  const text = 'We warmly invite you to celebrate the wedding of Ashan & Dilini. 28th January 2027 at 9.30 AM.';
+  const url = window.location.origin; // Wedding website main URL
+  
+  const shareText = 
+`💍 *Vishwa & Eshika's Wedding* ✨
 
+We warmly invite you to celebrate our special day with us!
+📅 *28th January 2027*
+
+View Invitation:
+👉 ${url}`;
+
+  // Phone එකේ Native share option එක තිබුණොත් ඒකෙන්ද, නැත්නම් කෙලින්ම WhatsApp එකේද Open වීම
   if (navigator.share) {
-    navigator.share({ title, text, url }).catch(() => { });
+    navigator.share({
+      title: 'Vishwa & Eshika Wedding Invitation',
+      text: shareText,
+    }).catch(() => {});
   } else {
-    navigator.clipboard.writeText(url).then(() => {
-      alert('Invitation link copied to clipboard!');
-    }).catch(() => {
-      prompt('Copy this link to share:', url);
-    });
+    // Desktop හෝ Share support නැති browser වලදී කෙලින්ම WhatsApp Web/App එක Open වේ
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(whatsappUrl, '_blank');
   }
 }
 

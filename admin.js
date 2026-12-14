@@ -161,9 +161,24 @@ async function showInvitationLinks() {
       waBtn.className = 'admin-retry';
       waBtn.textContent = 'Copy WhatsApp Invite';
       waBtn.onclick = async () => {
-        const msg = `Dear ${gname},\nWe are delighted to invite you to celebrate our wedding.\nPlease use your personalized invitation link below to view your invitation and confirm your attendance.\n${input.value}\nWith love,\nAshan & Dilini ❤️`;
+        const msg = 
+`✨ *Wedding Invitation* ✨
+
+Dear *${gname}*,
+
+We joyfully invite you to celebrate our special day with us! 💍
+
+📅 *28th January 2027*
+👰🤵 *Vishwa and Eshika*
+
+Please tap below to view your personalized invitation & RSVP:
+👉 ${input.value}
+
+With love,
+*Vishwa and Eshika* 🤍`;
+
         await navigator.clipboard.writeText(msg);
-        setNotice('WhatsApp invitation copied for: ' + gname);
+        setNotice('✨ Beautiful WhatsApp invitation copied for: ' + gname);
       };
       btnRow.append(copyBtn, waBtn);
       wrap.append(title, input, btnRow);
