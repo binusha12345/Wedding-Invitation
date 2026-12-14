@@ -258,7 +258,7 @@ function startHeroAnimation() {
 }
 
 /* =========================================================
-   PERSONALIZED GUEST NAME & RSVP
+   PERSONALIZED GUEST NAME & PAX DISPLAY
 ========================================================= */
 function readGuestFromURL() {
   const params = new URLSearchParams(window.location.search);
@@ -279,27 +279,72 @@ function readGuestFromURL() {
   }).then(({ guest, rsvp }) => {
     const heroName = $('heroGuestName');
     const invName = $('invGuestName');
+    
+    // 1. Guest ගේ නම Hero සහ Invitation කාඩ්පතේ පෙන්වීම
     if (heroName) heroName.textContent = guest.name;
     if (invName) invName.textContent = guest.name;
 
+    // 2. 🎟️ ආසන ගණන (Max Pax) ලස්සන Gold Badge එකක් විදිහට නමට යටින් පෙන්වීම
+    const maxPax = Number(guest.maxAttendees || 1);
+    const seatText = maxPax === 1 
+      ? '1 Seat Reserved in Your Honor' 
+      : `${maxPax} Seats Reserved in Your Honor`;
+
+    // Invitation Card එකේ නමට යටින් Badge එක එකතු කිරීම
+    if (invName) {
+      let paxBadge = $('invGuestPaxBadge');
+      if (!paxBadge) {
+        paxBadge = document.createElement('div');
+        paxBadge.id = 'invGuestPaxBadge';
+        invName.insertAdjacentElement('afterend', paxBadge);
+      }
+      paxBadge.innerHTML = `
+        <div style="margin: 14px auto 8px auto; padding: 8px 18px; display: inline-flex; align-items: center; gap: 8px; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 30px; font-size: 13px; font-weight: 600; color: #8a6d1c; letter-spacing: 0.5px; box-shadow: 0 2px 10px rgba(212, 175, 55, 0.1);">
+          <span>🎟️</span>
+          <span>${seatText}</span>
+        </div>
+      `;
+    }
+
+    // 3. Form එකේ දත්ත සකස් කිරීම
     form.dataset.guestId = guest.id;
     form.dataset.guestName = guest.name;
     form.dataset.token = token;
-    form.dataset.maxAttendees = String(guest.maxAttendees);
-    $('attendeeCount').max = String(guest.maxAttendees);
+    form.dataset.maxAttendees = String(maxPax);
+    
+    // Number of Attendees input එකේ උපරිම අගය Excel එකේ තිබූ Pax ගණනට සීමා කිරීම
+    const countInput = $('attendeeCount');
+    if (countInput) {
+      countInput.max = String(maxPax);
+      countInput.placeholder = `Max ${maxPax}`;
+      
+      // RSVP Form එකේ Input එකට උඩින් විස්තරයක් පෙන්වීම
+      let countLabelHelper = $('attendeeCountHelper');
+      if (!countLabelHelper && countInput.parentElement) {
+        countLabelHelper = document.createElement('small');
+        countLabelHelper.id = 'attendeeCountHelper';
+        countLabelHelper.style.cssText = 'display:block; margin-top:4px; font-size:12px; color:#777;';
+        countInput.parentElement.appendChild(countLabelHelper);
+      }
+      if (countLabelHelper) {
+        countLabelHelper.textContent = `(You can confirm attendance for up to ${maxPax} ${maxPax > 1 ? 'members' : 'member'})`;
+      }
+    }
+
     section.classList.remove('hidden');
 
+    // Guest දැනටමත් RSVP කර ඇත්නම් පරණ තොරතුරු පෙන්වීම
     if (rsvp) {
       $('rsvpStatus').value = rsvp.status === 'Attending' ? 'attending' : 'not_attending';
-      $('attendeeCount').value = String(rsvp.attendeeCount || 1);
+      if (countInput) countInput.value = String(rsvp.attendeeCount || 1);
       $('guestMessage').value = rsvp.message || '';
-      notice.textContent = 'You can update your RSVP below.';
+      notice.textContent = 'You have already submitted an RSVP. You can update your response below.';
     }
     updateRsvpAttendeeControl();
   }).catch(() => {
     section.classList.remove('hidden');
     form.classList.add('hidden');
-    notice.textContent = 'This personalized invitation link could not be verified. Please use the link sent to you.';
+    notice.textContent = 'This personalized invitation link could not be verified. Please use the private link sent to you.';
   });
 }
 
