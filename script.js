@@ -258,8 +258,30 @@ function startHeroAnimation() {
 }
 
 /* =========================================================
-   PERSONALIZED GUEST NAME & PAX DISPLAY
+   PERSONALIZED GUEST NAME & RESPECTFUL INVITATION PHRASE
 ========================================================= */
+function getInvitationPhrase(maxPax, guestName) {
+  const pax = Number(maxPax) || 1;
+
+  if (pax === 1) {
+    // Pax 1: කිසිදු ආසන ගණනක් නොපෙන්වයි
+    return '';
+  } else if (pax === 2) {
+    // Pax 2: Both of you
+    return 'Both of you';
+  } else if (pax === 3 || pax === 4) {
+    // Pax 3 & 4: You and your family
+    return 'You and your family';
+  } else if (pax === 5) {
+    // Pax 5: Family
+    return 'Family';
+  } else if (pax >= 6) {
+    // Pax 6, 7, 8, 9, 10, 12+: Name on the invitation card
+    return guestName;
+  }
+  return '';
+}
+
 function readGuestFromURL() {
   const params = new URLSearchParams(window.location.search);
   const id = params.get('id') || '';
@@ -280,60 +302,51 @@ function readGuestFromURL() {
     const heroName = $('heroGuestName');
     const invName = $('invGuestName');
     
-    // 1. Guest ගේ නම Hero සහ Invitation කාඩ්පතේ පෙන්වීම
+    // 1. Guest ගේ නම පෙන්වීම
     if (heroName) heroName.textContent = guest.name;
     if (invName) invName.textContent = guest.name;
 
-    // 2. 🎟️ ආසන ගණන (Max Pax) ලස්සන Gold Badge එකක් විදිහට නමට යටින් පෙන්වීම
+    // 2. Pax ගණන අනුව ගෞරවනීය ආමන්ත්‍රණය පෙන්වීම (No Tickets / No Seat Badges)
     const maxPax = Number(guest.maxAttendees || 1);
-    const seatText = maxPax === 1 
-      ? '1 Seat Reserved in Your Honor' 
-      : `${maxPax} Seats Reserved in Your Honor`;
+    const phrase = getInvitationPhrase(maxPax, guest.name);
 
-    // Invitation Card එකේ නමට යටින් Badge එක එකතු කිරීම
     if (invName) {
-      let paxBadge = $('invGuestPaxBadge');
-      if (!paxBadge) {
-        paxBadge = document.createElement('div');
-        paxBadge.id = 'invGuestPaxBadge';
-        invName.insertAdjacentElement('afterend', paxBadge);
+      let phraseEl = $('invGuestPhrase');
+      if (!phraseEl) {
+        phraseEl = document.createElement('div');
+        phraseEl.id = 'invGuestPhrase';
+        invName.insertAdjacentElement('afterend', phraseEl);
       }
-      paxBadge.innerHTML = `
-        <div style="margin: 14px auto 8px auto; padding: 8px 18px; display: inline-flex; align-items: center; gap: 8px; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 30px; font-size: 13px; font-weight: 600; color: #8a6d1c; letter-spacing: 0.5px; box-shadow: 0 2px 10px rgba(212, 175, 55, 0.1);">
-          <span>🎟️</span>
-          <span>${seatText}</span>
-        </div>
-      `;
+
+      if (phrase && phrase.trim() !== '') {
+        // ඉතා සුන්දර, සම්භාව්‍ය Wedding Subtitle එකක් ලෙස පෙන්වීම
+        phraseEl.innerHTML = `
+          <div style="margin-top: 8px; font-size: 16px; font-style: italic; color: #a38136; letter-spacing: 0.5px; font-family: 'Playfair Display', serif, Georgia;">
+            ${maxPax >= 6 ? phrase : `— ${phrase} —`}
+          </div>
+        `;
+        phraseEl.style.display = 'block';
+      } else {
+        // Pax = 1 වූ විට කිසිවක් නොපෙන්වයි
+        phraseEl.innerHTML = '';
+        phraseEl.style.display = 'none';
+      }
     }
 
-    // 3. Form එකේ දත්ත සකස් කිරීම
+    // 3. Form එකේ Limits සකස් කිරීම
     form.dataset.guestId = guest.id;
     form.dataset.guestName = guest.name;
     form.dataset.token = token;
     form.dataset.maxAttendees = String(maxPax);
     
-    // Number of Attendees input එකේ උපරිම අගය Excel එකේ තිබූ Pax ගණනට සීමා කිරීම
     const countInput = $('attendeeCount');
     if (countInput) {
       countInput.max = String(maxPax);
-      countInput.placeholder = `Max ${maxPax}`;
-      
-      // RSVP Form එකේ Input එකට උඩින් විස්තරයක් පෙන්වීම
-      let countLabelHelper = $('attendeeCountHelper');
-      if (!countLabelHelper && countInput.parentElement) {
-        countLabelHelper = document.createElement('small');
-        countLabelHelper.id = 'attendeeCountHelper';
-        countLabelHelper.style.cssText = 'display:block; margin-top:4px; font-size:12px; color:#777;';
-        countInput.parentElement.appendChild(countLabelHelper);
-      }
-      if (countLabelHelper) {
-        countLabelHelper.textContent = `(You can confirm attendance for up to ${maxPax} ${maxPax > 1 ? 'members' : 'member'})`;
-      }
     }
 
     section.classList.remove('hidden');
 
-    // Guest දැනටමත් RSVP කර ඇත්නම් පරණ තොරතුරු පෙන්වීම
+    // Guest දැනටමත් RSVP කර ඇත්නම්
     if (rsvp) {
       $('rsvpStatus').value = rsvp.status === 'Attending' ? 'attending' : 'not_attending';
       if (countInput) countInput.value = String(rsvp.attendeeCount || 1);
@@ -344,7 +357,7 @@ function readGuestFromURL() {
   }).catch(() => {
     section.classList.remove('hidden');
     form.classList.add('hidden');
-    notice.textContent = 'This personalized invitation link could not be verified. Please use the private link sent to you.';
+    notice.textContent = 'This personalized invitation link could not be verified. Please use the link sent to you.';
   });
 }
 
