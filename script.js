@@ -6,22 +6,9 @@
 
 'use strict';
 
-// ─── Guest List ───────────────────────────────────────────
-const GUEST_LIST = {
-  '001': 'Kasun Perera',
-  '002': 'Nimali Silva',
-  '003': 'Tharaka Fernando',
-  '004': 'Sachini Jayasinghe',
-  '005': 'Pradeep Wijesinghe',
-  '006': 'Dilshan Rajapaksha',
-  '007': 'Thilini Wickramasinghe',
-  '008': 'Ruwan Bandara',
-  '009': 'Chamari Dissanayake',
-  '010': 'Saman Kumara',
-};
-
-// ─── Wedding Date ─────────────────────────────────────────
+// ─── Wedding Date & Admin WhatsApp Number ─────────────────
 const WEDDING_DATE = new Date('2027-01-28T09:30:00');
+const ADMIN_WHATSAPP_NUMBER = '+94784152744'; // <-- ඔයාගේ WhatsApp අංකය මෙතනට දාන්න (උදා: 94771234567)
 
 // ─── DOM Helper ───────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
@@ -51,6 +38,7 @@ window.addEventListener('resize', () => {
 ========================================================= */
 function init() {
   readGuestFromURL();
+  initRsvpForm();
   setupIntroVideo();
   initCountdown(); // lightweight — safe to run immediately
 }
@@ -270,17 +258,178 @@ function startHeroAnimation() {
 }
 
 /* =========================================================
-   PERSONALIZED GUEST NAME
+   PERSONALIZED GUEST NAME & RSVP
 ========================================================= */
 function readGuestFromURL() {
   const params = new URLSearchParams(window.location.search);
   const id = params.get('id') || '';
-  const guestName = GUEST_LIST[id] || 'Dear Guest';
+  const token = params.get('token') || '';
+  const section = $('rsvpSection');
+  const form = $('rsvpForm');
+  const notice = $('rsvpNotice');
 
-  const heroName = $('heroGuestName');
-  const invName = $('invGuestName');
-  if (heroName) heroName.textContent = guestName;
-  if (invName) invName.textContent = guestName;
+  if (!id || !token || !section || !form) return;
+
+  fetch(`/api/rsvp?id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`, {
+    headers: { accept: 'application/json' },
+    credentials: 'same-origin',
+  }).then(async (response) => {
+    if (!response.ok) throw new Error('INVITATION_NOT_VERIFIED');
+    return await response.json();
+  }).then(({ guest, rsvp }) => {
+    const heroName = $('heroGuestName');
+    const invName = $('invGuestName');
+    if (heroName) heroName.textContent = guest.name;
+    if (invName) invName.textContent = guest.name;
+
+    form.dataset.guestId = guest.id;
+    form.dataset.guestName = guest.name;
+    form.dataset.token = token;
+    form.dataset.maxAttendees = String(guest.maxAttendees);
+    $('attendeeCount').max = String(guest.maxAttendees);
+    section.classList.remove('hidden');
+
+    if (rsvp) {
+      $('rsvpStatus').value = rsvp.status === 'Attending' ? 'attending' : 'not_attending';
+      $('attendeeCount').value = String(rsvp.attendeeCount || 1);
+      $('guestMessage').value = rsvp.message || '';
+      notice.textContent = 'You can update your RSVP below.';
+    }
+    updateRsvpAttendeeControl();
+  }).catch(() => {
+    section.classList.remove('hidden');
+    form.classList.add('hidden');
+    notice.textContent = 'This personalized invitation link could not be verified. Please use the link sent to you.';
+  });
+}
+
+function createRsvpSubmissionId() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+let rsvpSubmissionId = createRsvpSubmissionId();
+
+function updateRsvpAttendeeControl() {
+  const status = $('rsvpStatus');
+  const count = $('attendeeCount');
+  if (!status || !count) return;
+
+  const attending = status.value === 'attending';
+  count.disabled = !attending;
+  count.required = attending;
+  if (attending && Number(count.value) < 1) count.value = '1';
+  if (!attending) count.value = '0';
+}
+
+// ─── Method 2: Direct WhatsApp Message Trigger ───────────
+function sendRsvpViaWhatsApp({ guestName, isAttending, attendeeCount, message, reference }) {
+  const cleanPhone = String(ADMIN_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+  if (!cleanPhone) return;
+
+  const responseText = isAttending
+    ? 'Joyfully Accepts (පැමිණෙනවා) ✅'
+    : 'Regretfully Declines (පැමිණීමට නොහැක) ❌';
+
+  const lines = [
+    '💍 *Wedding RSVP Confirmation*',
+    '',
+    `👤 *Guest:* ${guestName}`,
+    `📌 *Response:* ${responseText}`,
+  ];
+
+  if (isAttending) {
+    lines.push(`👨‍👩‍👧‍👦 *Number of Attendees:* ${attendeeCount}`);
+  }
+  if (message && message.trim() !== '') {
+    lines.push(`💬 *Message:* ${message.trim()}`);
+  }
+  if (reference) {
+    lines.push(`🔖 *Ref:* ${reference}`);
+  }
+
+  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  setTimeout(() => {
+    window.location.href = whatsappUrl;
+  }, 700);
+}
+
+function initRsvpForm() {
+  const form = $('rsvpForm');
+  if (!form) return;
+
+  $('rsvpStatus').addEventListener('change', updateRsvpAttendeeControl);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = $('rsvpSubmit');
+    const notice = $('rsvpNotice');
+    const status = $('rsvpStatus').value;
+    const count = status === 'attending' ? Number($('attendeeCount').value) : 0;
+    const maxAttendees = Number(form.dataset.maxAttendees);
+    const guestMessage = $('guestMessage').value;
+
+    if (!form.dataset.guestId || !form.dataset.token) {
+      notice.textContent = 'This personalized invitation link could not be verified.';
+      return;
+    }
+    if (
+      status === 'attending' &&
+      (!Number.isInteger(count) || count < 1 || count > maxAttendees)
+    ) {
+      notice.textContent = `Please enter between 1 and ${maxAttendees} attendees.`;
+      return;
+    }
+
+    button.disabled = true;
+    notice.textContent = 'Saving your RSVP...';
+    try {
+      const response = await fetch('/api/rsvp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          guestId: form.dataset.guestId,
+          token: form.dataset.token,
+          rsvpStatus: status,
+          attendeeCount: count,
+          message: guestMessage,
+          submissionId: rsvpSubmissionId,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.saved) {
+        throw new Error(result.message || 'We could not save your RSVP. Please try again.');
+      }
+
+      notice.textContent = 'Thank you! Your RSVP has been saved. Opening WhatsApp...';
+      rsvpSubmissionId = createRsvpSubmissionId();
+
+      // Google Sheet එකේ Save වුණු ගමන් WhatsApp එක Open කරවයි
+      const guestName =
+        result.guestName ||
+        form.dataset.guestName ||
+        ($('invGuestName') ? $('invGuestName').textContent : 'Guest');
+
+      sendRsvpViaWhatsApp({
+        guestName,
+        isAttending: status === 'attending',
+        attendeeCount: count,
+        message: guestMessage,
+        reference: result.reference || '',
+      });
+    } catch (error) {
+      notice.textContent = error.message || 'We could not save your RSVP. Please try again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 /* =========================================================
@@ -330,27 +479,20 @@ let petalAnimating = false;
 
 const PETAL_SHAPES = ['🌸', '🌼', '🌺', '💐', '✿', '🌷', '💕'];
 const PETAL_COLORS = [
-  // Pastel pinks
   'rgba(251, 51, 81, 0.9)',
   'rgba(237, 157, 176, 0.9)',
   'rgba(255, 255, 255, 0.9)',
-  // Pastel purples
   'rgba(227, 67, 227, 0.9)',
   'rgba(223, 92, 223, 0.9)',
   'rgba(238, 137, 238, 0.9)',
-  // Pastel yellows
   'rgba(233, 233, 97, 0.9)',
   'rgba(255, 250, 205, 0.9)',
-  // Pastel blues
   'rgba(141, 199, 218, 0.9)',
   'rgba(176, 224, 230, 0.9)',
-  // Pastel greens
   'rgba(109, 240, 109, 0.9)',
   'rgba(12, 236, 12, 0.9)',
-  // Pastel peach
   'rgba(241, 173, 114, 0.9)',
   'rgba(241, 195, 137, 0.9)',
-  // Pastel lavender
   'rgba(177, 65, 247, 0.9)',
   'rgba(207, 137, 222, 0.9)',
 ];
@@ -426,7 +568,6 @@ function initButterflySystem() {
   const container = $('butterflyContainer');
   if (!container) return;
 
-  // Reduced from 15 to 8 for better mobile performance
   for (let i = 0; i < 15; i++) {
     createButterfly(container);
   }
@@ -436,53 +577,16 @@ function createButterfly(container) {
   const butterfly = document.createElement('div');
   butterfly.className = 'butterfly';
 
-  // Pastel colour palettes for butterflies
   const palettes = [
-    // Pastel pink
-    {
-      fill1: 'rgba(245, 57, 85, 0.85)',
-      fill2: 'rgba(236, 91, 125, 0.7)',
-      stroke: '#f4a7b9',
-    },
-    // Pastel purple / lavender
-    {
-      fill1: 'rgba(194, 30, 194, 0.85)',
-      fill2: 'rgba(230, 190, 255, 0.70)',
-      stroke: '#6c069bff',
-    },
-    // Pastel blue
-    {
-      fill1: 'rgba(10, 173, 227, 0.85)',
-      fill2: 'rgba(176, 224, 230, 0.70)',
-      stroke: '#89cff0',
-    },
-    // Pastel yellow
-    {
-      fill1: 'rgba(193, 193, 76, 0.85)',
-      fill2: 'rgba(212, 202, 19, 0.7)',
-      stroke: '#f5e642',
-    },
-    // Pastel peach
-    {
-      fill1: 'rgba(230, 110, 5, 0.85)',
-      fill2: 'rgba(255, 228, 196, 0.70)',
-      stroke: '#ffb347',
-    },
-    // Pastel mint green
-    {
-      fill1: 'rgba(14, 216, 14, 0.85)',
-      fill2: 'rgba(144, 238, 144, 0.70)',
-      stroke: '#77dd77',
-    },
-    // Pastel rose
-    {
-      fill1: 'rgba(179, 12, 39, 0.85)',
-      fill2: 'rgba(255, 160, 180, 0.70)',
-      stroke: '#ff9eb5',
-    },
+    { fill1: 'rgba(245, 57, 85, 0.85)', fill2: 'rgba(236, 91, 125, 0.7)', stroke: '#f4a7b9' },
+    { fill1: 'rgba(194, 30, 194, 0.85)', fill2: 'rgba(230, 190, 255, 0.70)', stroke: '#6c069bff' },
+    { fill1: 'rgba(10, 173, 227, 0.85)', fill2: 'rgba(176, 224, 230, 0.70)', stroke: '#89cff0' },
+    { fill1: 'rgba(193, 193, 76, 0.85)', fill2: 'rgba(212, 202, 19, 0.7)', stroke: '#f5e642' },
+    { fill1: 'rgba(230, 110, 5, 0.85)', fill2: 'rgba(255, 228, 196, 0.70)', stroke: '#ffb347' },
+    { fill1: 'rgba(14, 216, 14, 0.85)', fill2: 'rgba(144, 238, 144, 0.70)', stroke: '#77dd77' },
+    { fill1: 'rgba(179, 12, 39, 0.85)', fill2: 'rgba(255, 160, 180, 0.70)', stroke: '#ff9eb5' },
   ];
 
-  // Pick a random pastel palette
   const palette = palettes[Math.floor(Math.random() * palettes.length)];
   const fill1 = palette.fill1;
   const fill2 = palette.fill2;
@@ -526,7 +630,7 @@ function createButterfly(container) {
 /* =========================================================
    SPARKLE SYSTEM
 ========================================================= */
-const SPARKLE_COUNT = 70; // reduced from 55
+const SPARKLE_COUNT = 70;
 let sparkles = [];
 let sparkCtx, sparkW, sparkH;
 let sparkAnimating = false;

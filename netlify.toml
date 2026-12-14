@@ -1,6 +1,12 @@
 # netlify.toml
 # Place this file in your project ROOT folder
 
+[functions]
+  directory = "netlify/functions"
+
+[build]
+  publish = "."
+
 # ── Video files ──────────────────────────────
 [[headers]]
   for = "/images/*.mp4"
@@ -45,3 +51,21 @@
   for = "/"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Content-Type-Options = "nosniff"
+
+[[redirects]]
+  from = "/api/rsvp"
+  to = "/.netlify/functions/rsvp"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/admin"
+  to = "/.netlify/functions/admin"
+  status = 200
+  force = true

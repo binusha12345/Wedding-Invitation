@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#fcf9f2" />
+  <title>Wedding RSVP Admin</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="admin-page">
+    <header class="admin-heading glass-card">
+      <p class="section-eyebrow">Private Dashboard</p>
+      <h1 class="admin-title">Wedding RSVPs</h1>
+      <div class="gold-rule" aria-hidden="true"></div>
+      <p>Guest details and notification controls are available to authorized administrators only.</p>
+    </header>
+
+    <section class="admin-panel glass-card" aria-labelledby="adminAccessHeading">
+      <h2 id="adminAccessHeading" class="section-eyebrow">Administrator Access</h2>
+      <form id="adminAuthForm" class="admin-auth">
+        <label class="admin-field" for="adminToken">
+          Admin access token
+          <input
+            id="adminToken"
+            class="admin-input"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </label>
+        <button class="admin-button" type="submit">Unlock dashboard</button>
+        <button id="adminLogout" class="admin-button" type="button">Lock</button>
+      </form>
+      <p id="adminNotice" class="admin-notice" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="adminDashboard" class="admin-panel glass-card hidden" aria-label="RSVP dashboard">
+      <div class="admin-actions">
+        <button id="adminRefresh" class="admin-button" type="button">Refresh responses</button>
+        <button id="adminLinks" class="admin-button" type="button">Generate invitation links</button>
+      </div>
+
+      <section class="admin-import" aria-labelledby="guestImportHeading">
+        <h2 id="guestImportHeading" class="section-eyebrow">Import Online Guests</h2>
+        <p>Copy the entire Sheet2 tab, including its heading rows, from Excel and paste it here. Only rows whose invitation method contains “Online” will be imported.</p>
+        <label class="admin-field" for="guestSheetPaste">
+          Sheet2 rows
+          <textarea
+            id="guestSheetPaste"
+            class="admin-input admin-paste"
+            rows="8"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Paste the full tab-separated Sheet2 data from Excel"
+          ></textarea>
+        </label>
+        <button id="adminImportGuests" class="admin-button" type="button">Import online guests</button>
+      </section>
+
+      <div id="adminSummary" class="admin-summary"></div>
+      <div id="invitationLinks" class="admin-links" aria-live="polite"></div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Guest</th>
+              <th scope="col">RSVP</th>
+              <th scope="col">Guests</th>
+              <th scope="col">Email</th>
+              <th scope="col">WhatsApp</th>
+              <th scope="col">Received</th>
+            </tr>
+          </thead>
+          <tbody id="adminRsvpRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="admin.js" defer></script>
+</body>
+</html>

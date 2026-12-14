@@ -92,10 +92,20 @@ button {
   opacity: 0.85;
 }
 
+.global-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url('images/rose-accents.svg') center / cover no-repeat;
+  opacity: 0.92;
+}
+
 .global-bg::after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.3) 0%,
@@ -1480,4 +1490,242 @@ button {
     opacity: 1;
     transform: none;
   }
+}
+
+/* RSVP form */
+.rsvp-card {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: clamp(24px, 6vw, 40px);
+  color: var(--text-dark);
+}
+
+.rsvp-label {
+  margin-top: 8px;
+  color: var(--royal-blue);
+  font-weight: 700;
+}
+
+.rsvp-control {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text-dark);
+  font: inherit;
+}
+
+.rsvp-control:focus-visible,
+.admin-input:focus-visible {
+  outline: 3px solid rgba(201, 168, 76, 0.4);
+  outline-offset: 2px;
+}
+
+.rsvp-control:disabled {
+  opacity: 0.6;
+}
+
+.rsvp-message {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.rsvp-notice {
+  min-height: 1.6em;
+  margin-top: 8px;
+  color: var(--royal-blue);
+  text-align: center;
+}
+
+.rsvp-submit {
+  justify-self: center;
+  width: min(100%, 300px);
+  margin-top: 6px;
+}
+
+.rsvp-submit:disabled,
+.admin-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+/* Protected RSVP administration */
+.admin-page {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) 16px;
+}
+
+.admin-heading,
+.admin-panel {
+  padding: clamp(22px, 4vw, 34px);
+  margin-bottom: 20px;
+}
+
+.admin-import {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0;
+  padding: 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.admin-paste {
+  resize: vertical;
+  font: 0.8rem/1.5 ui-monospace, Consolas, monospace;
+}
+
+.admin-heading {
+  text-align: center;
+}
+
+.admin-title {
+  color: var(--royal-blue);
+  font: 400 clamp(2rem, 7vw, 3.2rem)/1.1 var(--font-script);
+}
+
+.admin-auth,
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.admin-field {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 7px;
+  color: var(--royal-blue);
+  font-weight: 700;
+}
+
+.admin-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-dark);
+  font: inherit;
+}
+
+.admin-button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--royal-blue);
+  color: var(--white);
+  font: 700 0.9rem var(--font-sans);
+}
+
+.admin-button:hover {
+  background: var(--royal-blue-mid);
+}
+
+.admin-notice {
+  min-height: 1.5em;
+  margin: 12px 0;
+  color: var(--royal-blue);
+}
+
+.admin-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.admin-stat {
+  padding: 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.admin-stat-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.admin-stat-value {
+  display: block;
+  margin-top: 4px;
+  color: var(--royal-blue);
+  font: 700 1.6rem var(--font-serif);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  margin-top: 18px;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 11px 9px;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.25);
+  vertical-align: top;
+}
+
+.admin-table th {
+  color: var(--royal-blue);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.admin-status {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(13, 33, 89, 0.08);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.admin-status[data-status="Sent"] {
+  background: rgba(36, 112, 67, 0.12);
+  color: #1d6539;
+}
+
+.admin-status[data-status="Failed"] {
+  background: rgba(169, 43, 43, 0.12);
+  color: #922a2a;
+}
+
+.admin-retry {
+  display: block;
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--royal-blue);
+  color: var(--white);
+  font-size: 0.75rem;
+}
+
+.admin-links {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow: auto;
+  margin-top: 16px;
+}
+
+.admin-links a {
+  overflow-wrap: anywhere;
+  color: var(--royal-blue);
 }
