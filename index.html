@@ -267,53 +267,7 @@
       </div>
     </section>
 
-    <!-- ── SECTION 3: RSVP ── -->
-    <section id="rsvpSection" class="section rsvp-section reveal hidden">
-      <div class="section-inner">
-        <div class="section-header">
-          <p class="section-eyebrow">Kindly Reply</p>
-          <h2 class="section-title">Répondez, S'il Vous Plaît</h2>
-          <div class="gold-rule" aria-hidden="true"></div>
-          <p class="section-subtitle">Please let us know if you can join us.</p>
-        </div>
-
-        <form id="rsvpForm" class="rsvp-card glass-card">
-          <label class="rsvp-label" for="rsvpStatus">Will you be attending?</label>
-          <select id="rsvpStatus" name="rsvpStatus" class="rsvp-control" required>
-            <option value="attending">Joyfully accepts</option>
-            <option value="not_attending">Regretfully declines</option>
-          </select>
-
-          <label class="rsvp-label" for="attendeeCount">Number of attendees</label>
-          <input
-            id="attendeeCount"
-            name="attendeeCount"
-            class="rsvp-control"
-            type="number"
-            min="1"
-            max="1"
-            value="1"
-            required
-          />
-
-          <label class="rsvp-label" for="guestMessage">A message for the couple (optional)</label>
-          <textarea
-            id="guestMessage"
-            name="message"
-            class="rsvp-control rsvp-message"
-            rows="4"
-            maxlength="1000"
-            placeholder="Write a short message..."
-          ></textarea>
-
-          <p id="rsvpNotice" class="rsvp-notice" role="status" aria-live="polite"></p>
-          <button id="rsvpSubmit" class="open-btn rsvp-submit" type="submit">
-            <span class="open-btn-text">✦ Send RSVP ✦</span>
-          </button>
-        </form>
-      </div>
-    </section>
-
+    
     <!-- ── SECTION 4: PORUWA CEREMONY ── -->
     <section id="poruwa" class="section poruwa-section reveal">
       <div class="section-inner">
@@ -486,6 +440,54 @@
 
       </div>
     </section>
+
+    <!-- ── SECTION 3: RSVP ── -->
+    <section id="rsvpSection" class="section rsvp-section reveal hidden">
+      <div class="section-inner">
+        <div class="section-header">
+          <p class="section-eyebrow">Kindly Reply</p>
+          <h2 class="section-title">Répondez, S'il Vous Plaît</h2>
+          <div class="gold-rule" aria-hidden="true"></div>
+          <p class="section-subtitle">Please let us know if you can join us.</p>
+        </div>
+
+        <form id="rsvpForm" class="rsvp-card glass-card">
+          <label class="rsvp-label" for="rsvpStatus">Will you be attending?</label>
+          <select id="rsvpStatus" name="rsvpStatus" class="rsvp-control" required>
+            <option value="attending">Joyfully accepts</option>
+            <option value="not_attending">Regretfully declines</option>
+          </select>
+
+          <label class="rsvp-label" for="attendeeCount">Number of attendees</label>
+          <input
+            id="attendeeCount"
+            name="attendeeCount"
+            class="rsvp-control"
+            type="number"
+            min="1"
+            max="1"
+            value="1"
+            required
+          />
+
+          <label class="rsvp-label" for="guestMessage">A message for the couple (optional)</label>
+          <textarea
+            id="guestMessage"
+            name="message"
+            class="rsvp-control rsvp-message"
+            rows="4"
+            maxlength="1000"
+            placeholder="Write a short message..."
+          ></textarea>
+
+          <p id="rsvpNotice" class="rsvp-notice" role="status" aria-live="polite"></p>
+          <button id="rsvpSubmit" class="open-btn rsvp-submit" type="submit">
+            <span class="open-btn-text">✦ Send RSVP ✦</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
 
     <!-- ── SECTION 8: THANK YOU ── -->
     <section id="thankyou" class="section thankyou-section reveal">
