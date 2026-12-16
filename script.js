@@ -1,14 +1,15 @@
 /* =========================================================
    WEDDING INVITATION — JAVASCRIPT
-   Fixed: Video lag — heavy animations delayed until
-   after intro video finishes playing
+   - Strict Pax Limit Enforcer (Cannot type > maxPax)
+   - Mobile-Safe Intro Video with Instant Sound
+   - High Performance: Heavy animations delayed after intro
 ========================================================= */
 
 'use strict';
 
 // ─── Wedding Date & Admin WhatsApp Number ─────────────────
 const WEDDING_DATE = new Date('2027-01-28T09:30:00');
-const ADMIN_WHATSAPP_NUMBER = '+94784152744'; // <-- ඔයාගේ WhatsApp අංකය මෙතනට දාන්න (උදා: 94771234567)
+const ADMIN_WHATSAPP_NUMBER = '+94784152744'; // Admin WhatsApp අංකය
 
 // ─── DOM Helper ───────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
@@ -17,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 const petalCanvas = $('petalCanvas');
 const sparkleCanvas = $('sparkleCanvas');
 const confettiCanvas = $('confettiCanvas');
-const bgMusic = $('localAudioPlayer');
+const bgMusic = $('weddingAudio') || $('localAudioPlayer');
 const musicBtn = $('musicBtn');
 
 // ─── Resize throttle ──────────────────────────────────────
@@ -32,23 +33,19 @@ window.addEventListener('resize', () => {
 
 /* =========================================================
    INITIALIZATION
-   KEY: Only video + countdown start immediately.
-   Petals, sparkles, butterflies start AFTER video ends.
-   This gives video 100% CPU during playback.
 ========================================================= */
 function init() {
   readGuestFromURL();
   initRsvpForm();
   setupIntroVideo();
-  initCountdown(); // lightweight — safe to run immediately
+  initCountdown();
 }
 
 /* =========================================================
-   START HEAVY ANIMATIONS
-   Called ONLY after intro video finishes
+   START HEAVY ANIMATIONS (Called ONLY after intro ends)
 ========================================================= */
 function startHeavyAnimations() {
-  //initPetalSystem();
+  // initPetalSystem(); // Disabled as requested
   initSparkleSystem();
   initButterflySystem();
   initScrollReveal();
@@ -57,17 +54,15 @@ function startHeavyAnimations() {
 }
 
 /* =========================================================
-   INTRO VIDEO SETUP
+   MOBILE-BULLETPROOF INTRO VIDEO & SOUND CONTROLLER
 ========================================================= */
 function setupIntroVideo() {
   const overlay = $('introVideoOverlay');
-  const video = $('introVideoPlayer');
+  const video = $('introVideo') || $('introVideoPlayer');
   const tapOverlay = $('introTapOverlay');
 
-  // Hide loading screen immediately
   hideLoadingScreen();
 
-  // No video element found — skip straight to hero
   if (!overlay || !video) {
     startHeavyAnimations();
     loadHeroBgVideo();
@@ -75,139 +70,98 @@ function setupIntroVideo() {
     return;
   }
 
-  // Make sure hero video is NOT loading yet
   const heroBgVideo = $('heroBgVideo');
   if (heroBgVideo) {
     heroBgVideo.preload = 'none';
   }
 
-  // ── Check for slow connection ────────────────
-  const connection =
-    navigator.connection ||
-    navigator.mozConnection ||
-    navigator.webkitConnection;
+  let isTriggered = false;
 
-  const isSlowConnection = connection && (
-    connection.saveData === true ||
-    connection.effectiveType === '2g' ||
-    connection.effectiveType === 'slow-2g'
-  );
+  function handleStartWithSound(e) {
+    if (isTriggered) return;
+    isTriggered = true;
 
-  if (isSlowConnection) {
-    console.warn('Slow connection — skipping intro video.');
-    skipIntroVideo();
-    return;
-  }
+    if (e && e.type === 'touchend') e.preventDefault();
 
-  // ── Play video muted first (autoplay allowed) ─
-  video.muted = true;
-
-  video.play().catch((err) => {
-    console.warn('Muted autoplay blocked:', err);
-    skipIntroVideo();
-  });
-
-  // ── Tap to unmute ────────────────────────────
-  if (tapOverlay) {
-    tapOverlay.addEventListener('click', function handleTap() {
-      video.muted = false;
-      video.currentTime = 0;
-
-      video.play().catch(() => {
-        // Sound blocked — keep muted and continue
-        video.muted = true;
-      });
-
-      tapOverlay.classList.add('hidden');
-      tapOverlay.removeEventListener('click', handleTap);
-    });
-  }
-
-  // ── Stall detection — skip if frozen 8s ─────
-  let stallTimer = null;
-
-  video.addEventListener('waiting', () => {
-    stallTimer = setTimeout(() => {
-      console.warn('Video stalled 8s — skipping.');
-      finishIntroVideo();
-    }, 8000);
-  });
-
-  video.addEventListener('playing', () => {
-    if (stallTimer) {
-      clearTimeout(stallTimer);
-      stallTimer = null;
+    // 1. Tap Overlay එක වහාම සඟවන්න
+    if (tapOverlay) {
+      tapOverlay.style.opacity = '0';
+      tapOverlay.style.pointerEvents = 'none';
+      setTimeout(() => {
+        tapOverlay.style.display = 'none';
+      }, 300);
     }
-  });
 
-  // ── Error handler ────────────────────────────
-  video.addEventListener('error', () => {
-    console.warn('Video error — skipping.');
-    if (stallTimer) clearTimeout(stallTimer);
-    finishIntroVideo();
-  });
+    // 2. අමුත්තා Touch කළ සැනින්ම BACKGROUND AUDIO Play කිරීම
+    if (bgMusic) {
+      bgMusic.muted = false;
+      bgMusic.volume = 0.55;
+      bgMusic.play().then(() => {
+        if (musicBtn) musicBtn.classList.add('playing');
+      }).catch(err => {
+        console.warn("Audio autoplay blocked:", err);
+      });
+    }
 
-  // ── Video ended → start everything ──────────
-  video.addEventListener('ended', () => {
-    if (stallTimer) clearTimeout(stallTimer);
-    finishIntroVideo();
-  }, { once: true });
+    // 3. INTRO VIDEO එක Play කිරීම
+    video.muted = false;
+    video.playsInline = true;
 
-  // ── Hard safety limit: 40 seconds ───────────
-  const safetyTimer = setTimeout(() => {
-    console.warn('Safety timeout — skipping intro.');
-    if (stallTimer) clearTimeout(stallTimer);
-    finishIntroVideo();
-  }, 40000);
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        console.warn("Video sound restricted, playing muted:", err);
+        video.muted = true;
+        video.play().catch(() => finishIntroVideo());
+      });
+    }
 
-  video.addEventListener('ended', () => {
-    clearTimeout(safetyTimer);
-  }, { once: true });
-}
+    // 4. Video අවසන් වූ පසු ප්‍රධාන පිටුව විවෘත කිරීම
+    video.addEventListener('ended', finishIntroVideo, { once: true });
 
-/* ─── Skip intro (slow network or error) ──── */
-function skipIntroVideo() {
-  const overlay = $('introVideoOverlay');
-  if (overlay) {
-    overlay.classList.add('hidden');
-    setTimeout(() => overlay.remove(), 500);
+    // 5. Fail-Safe: තත්පර 9කින් ස්වයංක්‍රීයව අඩවියට පිවිසීම
+    setTimeout(finishIntroVideo, 9000);
   }
-  startHeavyAnimations();
-  loadHeroBgVideo();
-  startHeroAnimation();
+
+  if (tapOverlay) {
+    tapOverlay.addEventListener('click', handleStartWithSound);
+    tapOverlay.addEventListener('touchend', handleStartWithSound, { passive: false });
+  }
+
+  // Error හෝ Stall වුවහොත් Skip කිරීම
+  video.addEventListener('error', () => {
+    console.warn('Intro video error — skipping.');
+    finishIntroVideo();
+  });
 }
 
-/* ─── Finish intro normally ──────────────── */
 function finishIntroVideo() {
   const overlay = $('introVideoOverlay');
   if (overlay) {
-    overlay.classList.add('hidden');
-    setTimeout(() => overlay.remove(), 2000);
+    overlay.style.transition = 'opacity 1s ease, visibility 1s ease';
+    overlay.style.opacity = '0';
+    overlay.style.visibility = 'hidden';
+    overlay.style.pointerEvents = 'none';
+    setTimeout(() => overlay.remove(), 1000);
   }
 
   const intro = $('introAnimation');
   if (intro) intro.style.display = 'none';
 
-  // Start heavy animations NOW — video is done
   startHeavyAnimations();
 
-  // Load hero video after short delay
   setTimeout(() => {
     loadHeroBgVideo();
   }, 300);
 
-  // Start hero entrance
   setTimeout(() => {
     startHeroAnimation();
   }, 500);
 }
 
-/* ─── Load hero video (only after intro ends) */
 function loadHeroBgVideo() {
   const heroBgVideo = $('heroBgVideo');
   if (!heroBgVideo) return;
-
-  // Only inject source once
   if (heroBgVideo.querySelector('source')) return;
 
   const source = document.createElement('source');
@@ -222,58 +176,83 @@ function loadHeroBgVideo() {
 
   heroBgVideo.load();
   heroBgVideo.play().catch(() => {
-    console.warn('Hero video play failed.');
+    console.warn('Hero video play deferred.');
   });
 }
 
-/* ─── Hide loading screen ─────────────────── */
 function hideLoadingScreen() {
-  const loader = $('loadingScreen');
+  const loader = $('loadingScreen') || document.querySelector('.loading-screen');
   if (loader) {
-    loader.classList.add('hidden');
-    setTimeout(() => loader.remove(), 800);
+    loader.style.transition = 'opacity 0.6s ease';
+    loader.style.opacity = '0';
+    setTimeout(() => {
+      loader.classList.add('hidden');
+      loader.remove();
+    }, 600);
   }
 }
 
+// Fail-safe: උපරිම තත්පර 2කින් loading screen අනිවාර්යයෙන්ම ඉවත් කරයි
+setTimeout(hideLoadingScreen, 2000);
+
 /* =========================================================
-   HERO ENTRANCE ANIMATION
+   HERO ENTRANCE
 ========================================================= */
 function startHeroAnimation() {
-  setTimeout(() => {
-    const charWrap = document.querySelector('.hero-characters-wrap');
-    if (charWrap) charWrap.classList.add('entered');
-  }, 400);
+  const charWrap = document.querySelector('.hero-characters-wrap');
+  if (charWrap) charWrap.classList.add('entered');
 
-  setTimeout(() => {
-    const ring = $('ringCenter');
-    if (ring) ring.classList.add('visible');
-  }, 1700);
-
-  setTimeout(() => {
-    const content = $('heroContent');
-    const banner = $('welcomeBanner');
-    if (content) content.classList.add('visible');
-    if (banner) banner.classList.add('visible');
-  }, 2000);
+  const content = $('heroContent');
+  if (content) content.classList.add('visible');
 }
+
 /* =========================================================
-   PERSONALIZED GUEST NAME & EXACT PAX INVITATION LOGIC
+   PERSONALIZED GUEST & EXACT PAX LIMIT ENFORCEMENT
 ========================================================= */
 function getInvitationPhrase(maxPax, cardName) {
   const pax = Number(maxPax) || 1;
-
-  if (pax === 1) {
-    return ''; // Pax 1: කිසිදු අමතර ආමන්ත්‍රණයක් නැත
-  } else if (pax === 2) {
-    return '(Both of you)';
-  } else if (pax === 3 || pax === 4) {
-    return '(You and your family)';
-  } else if (pax === 5) {
-    return '(Family)';
-  } else if (pax >= 6) {
-    return cardName ? `(${cardName})` : '';
-  }
+  if (pax === 1) return '';
+  if (pax === 2) return '(Both of you)';
+  if (pax === 3 || pax === 4) return '(You and your family)';
+  if (pax === 5) return '(Family)';
+  if (pax >= 6) return cardName ? `(${cardName})` : '';
   return '';
+}
+
+/* අමුත්තාට අදාළ Pax ගණනට වඩා වැඩි අගයක් Type කිරීමට සම්පූර්ණයෙන්ම අවහිර කිරීම */
+function applyStrictPaxInputLimits(maxPax) {
+  const countInput = $('attendeeCount');
+  if (!countInput) return;
+
+  const limit = Math.max(1, parseInt(maxPax, 10) || 1);
+
+  // 1. Min සහ Max සීමා කිරීම
+  countInput.min = '1';
+  countInput.max = String(limit);
+  countInput.value = '1';
+
+  // 2. Keyboard එකෙන් Type කරන සැම මොහොතකම පරීක්ෂා කර Limit කිරීම
+  countInput.addEventListener('input', function () {
+    let enteredVal = parseInt(this.value, 10);
+    if (isNaN(enteredVal)) return;
+
+    if (enteredVal > limit) {
+      this.value = limit; // අගය ක්ෂණිකව උපරිම Pax අගයට සීමා කරයි
+      const notice = $('rsvpNotice');
+      if (notice) {
+        notice.textContent = `ඔබට වෙන් කර ඇත්තේ උපරිම ආසන ${limit} ක් පමණි. (Max ${limit} seat(s) reserved)`;
+      }
+    } else if (enteredVal < 1) {
+      this.value = '1';
+    }
+  });
+
+  // 3. Input එකෙන් ඉවතට යන විට (onchange/onblur) පරීක්ෂාව
+  countInput.addEventListener('change', function () {
+    let enteredVal = parseInt(this.value, 10);
+    if (isNaN(enteredVal) || enteredVal < 1) this.value = '1';
+    if (enteredVal > limit) this.value = String(limit);
+  });
 }
 
 function readGuestFromURL() {
@@ -296,12 +275,10 @@ function readGuestFromURL() {
     const heroName = $('heroGuestName');
     const invName = $('invGuestName');
     const invPhrase = $('invGuestPhrase');
-    
-    // 1. Guest ගේ නම කාඩ්පතේ සටහන් කිරීම
+
     if (heroName) heroName.textContent = guest.name;
     if (invName) invName.textContent = guest.name;
 
-    // 2. Pax ගණන අනුව අදාළ ආමන්ත්‍රණය පෙන්වීම
     const maxPax = Number(guest.maxAttendees || 1);
     const phrase = getInvitationPhrase(maxPax, guest.name);
 
@@ -315,22 +292,23 @@ function readGuestFromURL() {
       }
     }
 
-    // 3. Form Dataset & Limits
     form.dataset.guestId = guest.id;
     form.dataset.guestName = guest.name;
     form.dataset.token = token;
     form.dataset.maxAttendees = String(maxPax);
-    
-    const countInput = $('attendeeCount');
-    if (countInput) {
-      countInput.max = String(maxPax);
-    }
+
+    // ★ දැඩි Pax සීමාව ක්‍රියාත්මක කිරීම ★
+    applyStrictPaxInputLimits(maxPax);
 
     section.classList.remove('hidden');
 
     if (rsvp) {
       $('rsvpStatus').value = rsvp.status === 'Attending' ? 'attending' : 'not_attending';
-      if (countInput) countInput.value = String(rsvp.attendeeCount || 1);
+      const countInput = $('attendeeCount');
+      if (countInput) {
+        const savedCount = Math.min(Number(rsvp.attendeeCount || 1), maxPax);
+        countInput.value = String(savedCount);
+      }
       $('guestMessage').value = rsvp.message || '';
       notice.textContent = 'You can update your RSVP below.';
     }
@@ -359,16 +337,23 @@ let rsvpSubmissionId = createRsvpSubmissionId();
 function updateRsvpAttendeeControl() {
   const status = $('rsvpStatus');
   const count = $('attendeeCount');
+  const form = $('rsvpForm');
   if (!status || !count) return;
 
+  const maxPax = form && form.dataset.maxAttendees ? Number(form.dataset.maxAttendees) : 1;
   const attending = status.value === 'attending';
   count.disabled = !attending;
   count.required = attending;
-  if (attending && Number(count.value) < 1) count.value = '1';
-  if (!attending) count.value = '0';
+
+  if (attending) {
+    if (Number(count.value) < 1) count.value = '1';
+    if (Number(count.value) > maxPax) count.value = String(maxPax);
+  } else {
+    count.value = '0';
+  }
 }
 
-// ─── Method 2: Direct WhatsApp Message Trigger ───────────
+// ─── WhatsApp Confirmation Dispatcher ─────────────────────
 function sendRsvpViaWhatsApp({ guestName, isAttending, attendeeCount, message, reference }) {
   const cleanPhone = String(ADMIN_WHATSAPP_NUMBER || '').replace(/\D/g, '');
   if (!cleanPhone) return;
@@ -405,29 +390,33 @@ function initRsvpForm() {
   if (!form) return;
 
   $('rsvpStatus').addEventListener('change', updateRsvpAttendeeControl);
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = $('rsvpSubmit');
     const notice = $('rsvpNotice');
     const status = $('rsvpStatus').value;
-    const count = status === 'attending' ? Number($('attendeeCount').value) : 0;
-    const maxAttendees = Number(form.dataset.maxAttendees);
+    const maxAttendees = Number(form.dataset.maxAttendees) || 1;
+    let count = status === 'attending' ? Number($('attendeeCount').value) : 0;
     const guestMessage = $('guestMessage').value;
 
     if (!form.dataset.guestId || !form.dataset.token) {
       notice.textContent = 'This personalized invitation link could not be verified.';
       return;
     }
-    if (
-      status === 'attending' &&
-      (!Number.isInteger(count) || count < 1 || count > maxAttendees)
-    ) {
-      notice.textContent = `Please enter between 1 and ${maxAttendees} attendees.`;
-      return;
+
+    // ★ Strict Submit Validation: Pax ගණන ඉක්මවා යැවීම වැළැක්වීම ★
+    if (status === 'attending') {
+      if (!Number.isInteger(count) || count < 1 || count > maxAttendees) {
+        notice.textContent = `කරුණාකර 1 සහ ${maxAttendees} අතර අගයක් ඇතුළත් කරන්න. (Allowed: 1 - ${maxAttendees})`;
+        $('attendeeCount').value = String(maxAttendees);
+        return;
+      }
     }
 
     button.disabled = true;
     notice.textContent = 'Saving your RSVP...';
+
     try {
       const response = await fetch('/api/rsvp', {
         method: 'POST',
@@ -442,6 +431,7 @@ function initRsvpForm() {
           submissionId: rsvpSubmissionId,
         }),
       });
+
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.saved) {
         throw new Error(result.message || 'We could not save your RSVP. Please try again.');
@@ -450,7 +440,6 @@ function initRsvpForm() {
       notice.textContent = 'Thank you! Your RSVP has been saved. Opening WhatsApp...';
       rsvpSubmissionId = createRsvpSubmissionId();
 
-      // Google Sheet එකේ Save වුණු ගමන් WhatsApp එක Open කරවයි
       const guestName =
         result.guestName ||
         form.dataset.guestName ||
@@ -476,8 +465,8 @@ function initRsvpForm() {
 ========================================================= */
 function openInvitation() {
   if (bgMusic) {
-    bgMusic.volume = 0.45;
-    bgMusic.play().catch(() => { });
+    bgMusic.volume = 0.55;
+    bgMusic.play().catch(() => {});
     if (musicBtn) musicBtn.classList.add('playing');
   }
 
@@ -509,106 +498,15 @@ function openInvitation() {
 }
 
 /* =========================================================
-   PETAL SYSTEM
-========================================================= */
-const PETAL_COUNT = 25; // reduced from 35 for performance
-let petals = [];
-let petalCtx, petalW, petalH;
-let petalAnimating = false;
-
-const PETAL_SHAPES = ['🌸', '🌼', '🌺', '💐', '✿', '🌷', '💕'];
-const PETAL_COLORS = [
-  'rgba(251, 51, 81, 0.9)',
-  'rgba(237, 157, 176, 0.9)',
-  'rgba(255, 255, 255, 0.9)',
-  'rgba(227, 67, 227, 0.9)',
-  'rgba(223, 92, 223, 0.9)',
-  'rgba(238, 137, 238, 0.9)',
-  'rgba(233, 233, 97, 0.9)',
-  'rgba(255, 250, 205, 0.9)',
-  'rgba(141, 199, 218, 0.9)',
-  'rgba(176, 224, 230, 0.9)',
-  'rgba(109, 240, 109, 0.9)',
-  'rgba(12, 236, 12, 0.9)',
-  'rgba(241, 173, 114, 0.9)',
-  'rgba(241, 195, 137, 0.9)',
-  'rgba(177, 65, 247, 0.9)',
-  'rgba(207, 137, 222, 0.9)',
-];
-
-function initPetalSystem() {
-  return
-  if (!petalCanvas || petalAnimating) return;
-  petalAnimating = true;
-  petalCtx = petalCanvas.getContext('2d');
-  resizePetalCanvas();
-  for (let i = 0; i < PETAL_COUNT; i++) {
-    petals.push(createPetal(true));
-  }
-  animatePetals();
-}
-
-function resizePetalCanvas() {
-  if (!petalCanvas) return;
-  petalW = petalCanvas.width = window.innerWidth;
-  petalH = petalCanvas.height = window.innerHeight;
-}
-
-function createPetal(randomY = false) {
-  return {
-    x: Math.random() * window.innerWidth,
-    y: randomY ? Math.random() * -window.innerHeight : -40,
-    size: Math.random() * 20 + 15,
-    speedY: Math.random() * 2.5 + 1.5,
-    speedX: (Math.random() - 0.5) * 1.2,
-    drift: Math.random() * Math.PI * 2,
-    driftSpd: Math.random() * 0.03 + 0.01,
-    opacity: Math.random() * 0.5 + 0.4,
-    rotation: Math.random() * Math.PI * 2,
-    rotSpd: (Math.random() - 0.5) * 0.02,
-    color: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
-    emoji: PETAL_SHAPES[Math.floor(Math.random() * PETAL_SHAPES.length)],
-  };
-}
-
-function animatePetals() {
-  if (!petalCtx) return;
-  petalCtx.clearRect(0, 0, petalW, petalH);
-
-  for (let i = 0; i < petals.length; i++) {
-    const p = petals[i];
-    p.drift += p.driftSpd;
-    p.rotation += p.rotSpd;
-    p.x += p.speedX + Math.sin(p.drift) * 0.6;
-    p.y += p.speedY;
-
-    if (p.y > petalH + 40) {
-      petals[i] = createPetal(false);
-      continue;
-    }
-
-    petalCtx.save();
-    petalCtx.globalAlpha = p.opacity;
-    petalCtx.font = `${p.size}px serif`;
-    petalCtx.translate(p.x, p.y);
-    petalCtx.rotate(p.rotation);
-    petalCtx.shadowColor = p.color;
-    petalCtx.shadowBlur = 4;
-    petalCtx.fillText(p.emoji, -p.size / 2, p.size / 2);
-    petalCtx.restore();
-  }
-
-  requestAnimationFrame(animatePetals);
-}
-
-/* =========================================================
-   BUTTERFLY SYSTEM
+   BUTTERFLY SYSTEM (Reduced to 2 Butterflies)
 ========================================================= */
 function initButterflySystem() {
   const container = $('butterflyContainer');
   if (!container) return;
+  container.innerHTML = '';
 
-  for (let i = 0; i < 15; i++) {
+  // පියාසර කරන සමනලුන් ගණන 2කට සීමා කර ඇත
+  for (let i = 0; i < 2; i++) {
     createButterfly(container);
   }
 }
@@ -619,44 +517,30 @@ function createButterfly(container) {
 
   const palettes = [
     { fill1: 'rgba(245, 57, 85, 0.85)', fill2: 'rgba(236, 91, 125, 0.7)', stroke: '#f4a7b9' },
-    { fill1: 'rgba(194, 30, 194, 0.85)', fill2: 'rgba(230, 190, 255, 0.70)', stroke: '#6c069bff' },
     { fill1: 'rgba(10, 173, 227, 0.85)', fill2: 'rgba(176, 224, 230, 0.70)', stroke: '#89cff0' },
-    { fill1: 'rgba(193, 193, 76, 0.85)', fill2: 'rgba(212, 202, 19, 0.7)', stroke: '#f5e642' },
-    { fill1: 'rgba(230, 110, 5, 0.85)', fill2: 'rgba(255, 228, 196, 0.70)', stroke: '#ffb347' },
-    { fill1: 'rgba(14, 216, 14, 0.85)', fill2: 'rgba(144, 238, 144, 0.70)', stroke: '#77dd77' },
-    { fill1: 'rgba(179, 12, 39, 0.85)', fill2: 'rgba(255, 160, 180, 0.70)', stroke: '#ff9eb5' },
   ];
 
   const palette = palettes[Math.floor(Math.random() * palettes.length)];
-  const fill1 = palette.fill1;
-  const fill2 = palette.fill2;
-  const stroke = palette.stroke;
 
   butterfly.innerHTML = `
     <svg viewBox="0 0 100 100" width="100%" height="100%">
       <g class="bfly-wing-l">
-        <path d="M50,50 C20,30 10,10 5,40 C0,70 30,80 50,50 Z"
-              fill="${fill1}" stroke="${stroke}" stroke-width="1.5"/>
-        <path d="M50,50 C30,60 20,80 25,95 C30,110 45,90 50,50 Z"
-              fill="${fill2}" stroke="${stroke}" stroke-width="1"/>
+        <path d="M50,50 C20,30 10,10 5,40 C0,70 30,80 50,50 Z" fill="${palette.fill1}" stroke="${palette.stroke}" stroke-width="1.5"/>
+        <path d="M50,50 C30,60 20,80 25,95 C30,110 45,90 50,50 Z" fill="${palette.fill2}" stroke="${palette.stroke}" stroke-width="1"/>
       </g>
       <g class="bfly-wing-r">
-        <path d="M50,50 C80,30 90,10 95,40 C100,70 70,80 50,50 Z"
-              fill="${fill1}" stroke="${stroke}" stroke-width="1.5"/>
-        <path d="M50,50 C70,60 80,80 75,95 C70,110 55,90 50,50 Z"
-              fill="${fill2}" stroke="${stroke}" stroke-width="1"/>
+        <path d="M50,50 C80,30 90,10 95,40 C100,70 70,80 50,50 Z" fill="${palette.fill1}" stroke="${palette.stroke}" stroke-width="1.5"/>
+        <path d="M50,50 C70,60 80,80 75,95 C70,110 55,90 50,50 Z" fill="${palette.fill2}" stroke="${palette.stroke}" stroke-width="1"/>
       </g>
-      <path d="M48,30 C48,20 45,15 42,10 M52,30 C52,20 55,15 58,10"
-            stroke="${stroke}" stroke-width="1.5"
-            fill="none" stroke-linecap="round"/>
+      <path d="M48,30 C48,20 45,15 42,10 M52,30 C52,20 55,15 58,10" stroke="${palette.stroke}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
       <ellipse cx="50" cy="50" rx="3" ry="15" fill="#333"/>
     </svg>
   `;
 
-  const startY = Math.random() * 100;
-  const duration = Math.random() * 15 + 15;
-  const delay = Math.random() * 10;
-  const size = Math.random() * 18 + 18;
+  const startY = Math.random() * 80 + 10;
+  const duration = Math.random() * 10 + 18;
+  const delay = Math.random() * 5;
+  const size = Math.random() * 12 + 22;
 
   butterfly.style.top = `${startY}vh`;
   butterfly.style.width = `${size}px`;
@@ -670,7 +554,7 @@ function createButterfly(container) {
 /* =========================================================
    SPARKLE SYSTEM
 ========================================================= */
-const SPARKLE_COUNT = 70;
+const SPARKLE_COUNT = 45;
 let sparkles = [];
 let sparkCtx, sparkW, sparkH;
 let sparkAnimating = false;
@@ -696,10 +580,10 @@ function createSparkle() {
   return {
     x: Math.random() * window.innerWidth,
     y: Math.random() * window.innerHeight,
-    r: Math.random() * 1.6 + 0.4,
+    r: Math.random() * 1.5 + 0.4,
     alpha: Math.random(),
     alphaDir: Math.random() > 0.5 ? 1 : -1,
-    speed: Math.random() * 0.015 + 0.006,
+    speed: Math.random() * 0.012 + 0.005,
     color: `hsl(${Math.random() * 360}, 80%, 82%)`,
   };
 }
@@ -721,7 +605,7 @@ function animateSparkles() {
     sparkCtx.save();
     sparkCtx.globalAlpha = Math.max(0, s.alpha);
     sparkCtx.fillStyle = s.color;
-    sparkCtx.shadowBlur = 5;
+    sparkCtx.shadowBlur = 4;
     sparkCtx.shadowColor = s.color;
 
     const cx = s.x, cy = s.y, r = s.r;
@@ -745,9 +629,7 @@ function animateSparkles() {
 /* =========================================================
    COUNTDOWN TIMER
 ========================================================= */
-const prevValues = {
-  days: null, hours: null, minutes: null, seconds: null,
-};
+const prevValues = { days: null, hours: null, minutes: null, seconds: null };
 
 function initCountdown() {
   updateCountdown();
@@ -791,58 +673,6 @@ function tickValue(elId, value, prev, key) {
 }
 
 /* =========================================================
-   GALLERY CAROUSEL
-========================================================= */
-function initGallery(trackId, prevId, nextId, dotsId, count) {
-  const track = $(trackId);
-  const prevBtn = $(prevId);
-  const nextBtn = $(nextId);
-  const dotsWrap = $(dotsId);
-  if (!track) return;
-
-  let current = 0;
-  let startX = 0;
-  let isDragging = false;
-
-  for (let i = 0; i < count; i++) {
-    const dot = document.createElement('button');
-    dot.className = 'gallery-dot' + (i === 0 ? ' active' : '');
-    dot.setAttribute('role', 'tab');
-    dot.setAttribute('aria-label', `Slide ${i + 1}`);
-    dot.addEventListener('click', () => goTo(i));
-    if (dotsWrap) dotsWrap.appendChild(dot);
-  }
-
-  function goTo(idx) {
-    current = (idx + count) % count;
-    track.style.transform = `translateX(-${current * 100}%)`;
-    if (dotsWrap) {
-      dotsWrap.querySelectorAll('.gallery-dot').forEach((d, i) => {
-        d.classList.toggle('active', i === current);
-      });
-    }
-  }
-
-  if (prevBtn) prevBtn.addEventListener('click', () => goTo(current - 1));
-  if (nextBtn) nextBtn.addEventListener('click', () => goTo(current + 1));
-
-  const parent = track.parentElement;
-  parent.addEventListener('touchstart', (e) => {
-    startX = e.touches[0].clientX;
-    isDragging = true;
-  }, { passive: true });
-
-  parent.addEventListener('touchend', (e) => {
-    if (!isDragging) return;
-    isDragging = false;
-    const dx = e.changedTouches[0].clientX - startX;
-    if (Math.abs(dx) > 40) goTo(dx < 0 ? current + 1 : current - 1);
-  });
-
-  setInterval(() => goTo(current + 1), 5000);
-}
-
-/* =========================================================
    SCROLL REVEAL
 ========================================================= */
 function initScrollReveal() {
@@ -868,7 +698,7 @@ function initMusicButton() {
 
   musicBtn.addEventListener('click', () => {
     if (bgMusic.paused) {
-      bgMusic.play().catch(() => { });
+      bgMusic.play().catch(() => {});
       musicBtn.classList.add('playing');
     } else {
       bgMusic.pause();
@@ -911,9 +741,7 @@ function initVideoSection() {
 /* =========================================================
    CONFETTI
 ========================================================= */
-let confettiCtx,
-  confettiParticles = [],
-  confettiRunning = false;
+let confettiCtx, confettiParticles = [], confettiRunning = false;
 
 function initConfetti() {
   if (!confettiCanvas) return;
@@ -924,8 +752,8 @@ function initConfetti() {
 function resizeConfetti() {
   if (!confettiCanvas) return;
   const parent = confettiCanvas.parentElement;
-  confettiCanvas.width = parent.offsetWidth;
-  confettiCanvas.height = parent.offsetHeight;
+  confettiCanvas.width = parent ? parent.offsetWidth : window.innerWidth;
+  confettiCanvas.height = parent ? parent.offsetHeight : window.innerHeight;
 }
 
 function startConfetti() {
@@ -933,13 +761,9 @@ function startConfetti() {
   confettiRunning = true;
   resizeConfetti();
 
-  const colors = [
-    '#c9a84c', '#e4c064', '#f5d98b',
-    '#fff', '#b8860b', '#ffd700',
-    '#4169e1', '#1e3a8a',
-  ];
+  const colors = ['#c9a84c', '#e4c064', '#f5d98b', '#fff', '#b8860b', '#ffd700'];
 
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 60; i++) {
     confettiParticles.push({
       x: Math.random() * confettiCanvas.width,
       y: -10,
@@ -958,11 +782,7 @@ function startConfetti() {
 
 function animateConfetti() {
   if (!confettiCtx || !confettiRunning) return;
-  confettiCtx.clearRect(
-    0, 0,
-    confettiCanvas.width,
-    confettiCanvas.height
-  );
+  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
 
   confettiParticles = confettiParticles.filter(p => p.alpha > 0.05);
 
@@ -991,12 +811,8 @@ function animateConfetti() {
 /* =========================================================
    SHARE INVITATION
 ========================================================= */
-/* =========================================================
-   SHARE INVITATION (Direct WhatsApp Share)
-========================================================= */
 function shareInvitation() {
-  const url = window.location.origin; // Wedding website main URL
-  
+  const url = window.location.origin;
   const shareText = 
 `💍 *Vishwa & Eshika's Wedding* ✨
 
@@ -1006,14 +822,12 @@ We warmly invite you to celebrate our special day with us!
 View Invitation:
 👉 ${url}`;
 
-  // Phone එකේ Native share option එක තිබුණොත් ඒකෙන්ද, නැත්නම් කෙලින්ම WhatsApp එකේද Open වීම
   if (navigator.share) {
     navigator.share({
       title: 'Vishwa & Eshika Wedding Invitation',
       text: shareText,
     }).catch(() => {});
   } else {
-    // Desktop හෝ Share support නැති browser වලදී කෙලින්ම WhatsApp Web/App එක Open වේ
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     window.open(whatsappUrl, '_blank');
   }
@@ -1023,7 +837,6 @@ View Invitation:
    RESIZE HANDLER
 ========================================================= */
 function onResize() {
-  resizePetalCanvas();
   resizeSparkleCanvas();
   resizeConfetti();
 }
@@ -1036,106 +849,3 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
-// ========================================================
-// MOBILE INSTANT-LOAD & FAIL-SAFE (කවදාවත් හිර නොවීමට)
-// ========================================================
-function dismissPreloader() {
-  const preloader = document.querySelector('.loading-screen');
-  if (preloader) {
-    preloader.style.transition = 'opacity 0.5s ease';
-    preloader.style.opacity = '0';
-    setTimeout(() => {
-      preloader.classList.add('hidden');
-      preloader.style.display = 'none';
-    }, 500);
-  }
-}
-
-// 1. පිටුව load වූ විගස ඉවත් කිරීම
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(dismissPreloader, 800);
-});
-
-// 2. තත්පර 1.8කින් අනිවාර්යයෙන්ම Loading Screen එක ඉවත් කරයි
-setTimeout(dismissPreloader, 1800);
-
-
-// ========================================================
-// MOBILE-BULLETPROOF INTRO & MUSIC CONTROLLER (SOUND FIXED)
-// ========================================================
-document.addEventListener('DOMContentLoaded', () => {
-  const tapOverlay = document.getElementById('introTapOverlay');
-  const videoOverlay = document.getElementById('introVideoOverlay');
-  const introVideo = document.getElementById('introVideo');
-  const audio = document.getElementById('weddingAudio');
-  const musicBtn = document.getElementById('musicBtn'); // සංගීත බොත්තම
-
-  if (!tapOverlay || !introVideo) return;
-
-  let isTriggered = false;
-
-  function handleStartWithSound(e) {
-    if (isTriggered) return;
-    isTriggered = true;
-
-    // 1. "TAP TO START" Overlay එක වහාම සඟවන්න
-    tapOverlay.style.opacity = '0';
-    tapOverlay.style.pointerEvents = 'none';
-    setTimeout(() => {
-      tapOverlay.style.display = 'none';
-    }, 300);
-
-    // 2. අමුත්තා Touch කළ සැනින්ම BACKGROUND AUDIO එක සෘජුවම Play කිරීම (No Delay)
-    if (audio) {
-      audio.muted = false;
-      audio.volume = 1.0;
-      const audioPromise = audio.play();
-      if (audioPromise !== undefined) {
-        audioPromise
-          .then(() => {
-            console.log("Wedding music started successfully");
-            if (musicBtn) musicBtn.classList.add('playing');
-          })
-          .catch(err => {
-            console.warn("Audio autoplay blocked by device:", err);
-          });
-      }
-    }
-
-    // 3. INTRO VIDEO එක ශබ්දය සහිතව Play කිරීම
-    introVideo.muted = false;
-    introVideo.playsInline = true;
-
-    const vidPromise = introVideo.play();
-    if (vidPromise !== undefined) {
-      vidPromise.catch(err => {
-        console.warn("Video sound restricted, playing video muted while background audio plays:", err);
-        // Mobile එකෙන් Video Sound block කළහොත් Video එක Muted කර Play කරයි (නමුත් Background Song එක ඇසේ)
-        introVideo.muted = true;
-        introVideo.play().catch(() => finishIntro());
-      });
-    }
-
-    // 4. වීඩියෝව අවසන් වූ පසු Overlay එක ඉවත් කර අඩවිය පෙන්වීම
-    introVideo.addEventListener('ended', finishIntro, { once: true });
-
-    // 5. Fail-Safe: තත්පර 8.5කින් අනිවාර්යයෙන්ම Main Site එකට යවයි
-    setTimeout(finishIntro, 8500);
-  }
-
-  function finishIntro() {
-    if (!videoOverlay) return;
-    videoOverlay.style.transition = 'opacity 1s ease, visibility 1s ease';
-    videoOverlay.style.opacity = '0';
-    videoOverlay.style.visibility = 'hidden';
-    videoOverlay.style.pointerEvents = 'none';
-
-    setTimeout(() => {
-      videoOverlay.remove();
-    }, 1000);
-  }
-
-  // Mobile Touch සහ PC Click යන දෙකටම ක්ෂණිකව වැඩ කිරීමට
-  tapOverlay.addEventListener('click', handleStartWithSound);
-  tapOverlay.addEventListener('touchend', handleStartWithSound);
-});
