@@ -69,16 +69,16 @@
     </div>
   </div>
 
-  <video
-    id="introVideoPlayer"
-    class="intro-video-player"
-    playsinline
-    preload="auto"
-    muted
-    autoplay
-  >
-    <source src="images/video1.mp4" type="video/mp4" />
-  </video>
+ <video class="intro-video-player" 
+       autoplay 
+       muted 
+       loop 
+       playsinline 
+       webkit-playsinline 
+       preload="metadata">
+  <!-- අගට #t=0.001 එකතු කිරීමෙන් පළමු frame එක auto poster එකක් වේ -->
+  <source src="images/video1.mp4#t=0.001" type="video/mp4">
+</video>
 
 </div>
 
@@ -160,20 +160,16 @@
         class="hero-characters-wrap glass-card"
         style="padding:16px; box-sizing:border-box;"
       >
-        <video
-          id="heroBgVideo"
-          class="hero-bg-video"
-          loop
-          muted
-          playsinline
-          preload="none"
-          width="380"
-          height="214"
-          aria-hidden="true"
-        >
-          <!-- Source is injected by JS after intro video ends -->
-          <!-- This prevents both videos loading at same time -->
-        </video>
+<video class="hero-bg-video" 
+       autoplay 
+       muted 
+       loop 
+       playsinline 
+       webkit-playsinline 
+       preload="metadata">
+  <!-- අගට #t=0.001 එකතු කිරීමෙන් පළමු frame එක auto poster එකක් වේ -->
+  <source src="images/video3.mp4#t=0.001" type="video/mp4">
+</video>
       </div>
 
       <!-- Ring -->

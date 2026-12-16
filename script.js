@@ -1036,3 +1036,60 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+
+// ========================================================
+// MOBILE INSTANT-LOAD & FAIL-SAFE (කවදාවත් හිර නොවීමට)
+// ========================================================
+function dismissPreloader() {
+  const preloader = document.querySelector('.loading-screen');
+  if (preloader) {
+    preloader.style.transition = 'opacity 0.5s ease';
+    preloader.style.opacity = '0';
+    setTimeout(() => {
+      preloader.classList.add('hidden');
+      preloader.style.display = 'none';
+    }, 500);
+  }
+}
+
+// 1. පිටුව load වූ විගස ඉවත් කිරීම
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(dismissPreloader, 800);
+});
+
+// 2. වීඩියෝ/සින්දු පරක්කු වුවත් තත්පර 1.8කින් අනිවාර්යයෙන්ම Loading Screen එක ඉවත් කරයි
+setTimeout(dismissPreloader, 1800);
+
+// 3. iPhone / Android වල Autoplay Error නිසා අඩවිය Freeze වීම වැළැක්වීම
+document.addEventListener('DOMContentLoaded', () => {
+  const vids = document.querySelectorAll('video');
+  vids.forEach(v => {
+    v.muted = true;
+    const playPromise = v.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        console.log("Mobile autoplay deferred smoothly:", err);
+      });
+    }
+  });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  const weddingVideos = document.querySelectorAll('.intro-video-player, .hero-bg-video');
+  
+  weddingVideos.forEach(vid => {
+    vid.muted = true;
+    vid.defaultMuted = true;
+    
+    // Play කිරීමට උත්සාහ කිරීම
+    const promise = vid.play();
+    if (promise !== undefined) {
+      promise.catch(() => {
+        // Battery Saver නිසා Autoplay නැවතුනහොත් User පළමු වර Touch කළ විට Play කිරීම
+        document.body.addEventListener('touchstart', () => {
+          vid.play();
+        }, { once: true });
+      });
+    }
+  });
+});

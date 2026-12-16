@@ -117,7 +117,8 @@ button {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-image: url('images/image1.png');
+  /* image1.png වෙනුවට අඩු ධාරිතාවයකින් යුත් image1.webp යොදන්න */
+  background-image: url('images/image1.webp'); 
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -177,6 +178,20 @@ button {
   margin: 0;
   padding: 0;
   border-radius: 0;
+}
+
+/* වීඩියෝ load වන තෙක් කළු නොවී අලංකාර පසුබිමක් පෙන්වීම */
+.intro-video-player,
+.hero-bg-video {
+  background-color: #000;
+  object-fit: cover;
+  /* GPU එක සුමටව ක්‍රියාත්මක කිරීමට */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+.hero-bg-video {
+  background-color: rgba(201, 168, 76, 0.1); /* මෘදු රන්වන් පසුබිමක් */
 }
 
 /* =====================================================
