@@ -505,18 +505,13 @@
             <option value="attending">Joyfully accepts</option>
             <option value="not_attending">Regretfully declines</option>
           </select>
-
-          <label class="rsvp-label" for="attendeeCount">Number of attendees</label>
-          <input
-            id="attendeeCount"
-            name="attendeeCount"
-            class="rsvp-control"
-            type="number"
-            min="1"
-            max="1"
-            value="1"
-            required
-          />
+        <!-- මෙතැනට Dropdown එක ආදේශ විය -->
+          <div id="attendeeCountGroup">
+            <label class="rsvp-label" for="attendeeCount">Number of attendees</label>
+            <select id="attendeeCount" name="attendeeCount" class="rsvp-control" required>
+              <option value="1">1 Person</option>
+            </select>
+          </div>
 
           <label class="rsvp-label" for="guestMessage">A message for the couple (optional)</label>
           <textarea
