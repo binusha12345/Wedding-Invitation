@@ -256,17 +256,43 @@ function startHeroAnimation() {
     if (banner) banner.classList.add('visible');
   }, 2000);
 }
+
+
 /* =========================================================
    PERSONALIZED GUEST NAME & EXACT PAX INVITATION LOGIC
 ========================================================= */
+
+// Helper function to build Dropdown Options (1 to maxPax)
+function populatePaxDropdown(maxLimit, selectedVal = 1) {
+  const select = $('attendeeCount');
+  if (!select) return;
+
+  const limit = Math.max(1, parseInt(maxLimit, 10) || 1);
+  select.innerHTML = ''; // පැරණි options ඉවත් කරයි
+
+  for (let i = 1; i <= limit; i++) {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = i === 1 ? '1 Person' : `${i} Persons`;
+    select.appendChild(opt);
+  }
+
+  // කලින් තෝරාගත් හෝ Default අගය Set කිරීම
+  select.value = String(Math.min(selectedVal, limit));
+}
 
 function readGuestFromURL() {
   const params = new URLSearchParams(window.location.search);
   const id = params.get('id') || '';
   const token = params.get('token') || '';
+  const urlPax = parseInt(params.get('pax') || params.get('no.pax'), 10) || 1;
+  
   const section = $('rsvpSection');
   const form = $('rsvpForm');
   const notice = $('rsvpNotice');
+
+  // URL එකේ pax තිබේ නම් මුලින්ම Dropdown එක සකසයි (Fast Render)
+  populatePaxDropdown(urlPax);
 
   if (!id || !token || !section || !form) return;
 
@@ -285,9 +311,17 @@ function readGuestFromURL() {
     if (heroName) heroName.textContent = guest.name;
     if (invName) invName.textContent = guest.name;
 
-    // 2. Pax ගණන අනුව අදාළ ආමන්ත්‍රණය පෙන්වීම
-    const maxPax = Number(guest.maxAttendees || 1);
-    const phrase = getInvitationPhrase(maxPax, guest.name);
+    // 2. Google Sheet එකෙන් no.pax කියවා ගැනීම (සියලුම possible keys පරීක්ෂා කරයි)
+    const rawPax = guest.maxAttendees || 
+                   guest.max_attendees || 
+                   guest['no.pax'] || 
+                   guest['No.pax'] || 
+                   guest.pax || 
+                   urlPax || 
+                   1;
+                   
+    const maxPax = Number(rawPax) || 1;
+    const phrase = typeof getInvitationPhrase === 'function' ? getInvitationPhrase(maxPax, guest.name) : '';
 
     if (invPhrase) {
       if (phrase) {
@@ -299,96 +333,40 @@ function readGuestFromURL() {
       }
     }
 
-    // ==========================================
-// DYNAMIC PAX DROPDOWN UPDATER (Excel / Sheet Sync)
-// ==========================================
-function updatePaxDropdown(count) {
-  const select = document.getElementById('attendeeCount');
-  if (!select) return;
-
-  const maxLimit = Math.max(1, parseInt(count, 10) || 1);
-  select.innerHTML = ''; // පැරණි Options ඉවත් කරයි
-
-  // 1 සිට Sheet එකේ ඇති no.pax ගණන දක්වා Options නිර්මාණය කරයි
-  for (let i = 1; i <= maxLimit; i++) {
-    const opt = document.createElement('option');
-    opt.value = i;
-    opt.textContent = i === 1 ? '1 Person' : `${i} Persons`;
-    select.appendChild(opt);
-  }
-
-  // ආරම්භක අගය 1 ලෙස තබයි
-  select.value = "1";
-}
-
-// ==========================================
-// GUEST DETAILS & NO.PAX RESOLVER
-// ==========================================
-function loadGuestAndPax() {
-  const urlParams = new URLSearchParams(window.location.search);
-  
-  // 1. URL එකෙන් no.pax ඇත්නම් ක්ෂණිකව කියවා ගැනීම (Fast Load)
-  let initialPax = urlParams.get('pax') || 
-                   urlParams.get('no.pax') || 
-                   urlParams.get('max_attendees') || 1;
-
-  // මුලින්ම URL එකේ අගයට Dropdown එක හදයි
-  updatePaxDropdown(initialPax);
-
-  const guestId = urlParams.get('id');
-  const guestToken = urlParams.get('token');
-
-  // 2. Google Sheet / Netlify Function එකෙන් data fetch කිරීම
-  if (guestId) {
-    fetch(`/.netlify/functions/guest?id=${encodeURIComponent(guestId)}&token=${encodeURIComponent(guestToken)}`)
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
-        if (data && data.guest) {
-          // Excel / Google Sheet එකේ column එක no.pax, no_pax, pax, max_attendees කුමක් වුවත් කියවා ගනී
-          const sheetPax = data.guest['no.pax'] || 
-                           data.guest['No.pax'] || 
-                           data.guest['no_pax'] || 
-                           data.guest.pax || 
-                           data.guest.max_attendees || 
-                           initialPax;
-
-          // Google Sheet එකේ අගය (3) ලැබුණු සැණින් Dropdown එක Update කරයි!
-          updatePaxDropdown(sheetPax);
-        }
-      })
-      .catch(err => {
-        console.log('Error loading sheet pax:', err);
-      });
-  }
-}
-
-// පිටුව Load වන විට මෙය ක්‍රියාත්මක කරන්න
-document.addEventListener('DOMContentLoaded', loadGuestAndPax);
-
-    // 3. Form Dataset & Limits
+    // 3. Form Dataset & Dropdown එක Sheet එකේ අගයට Update කිරීම
     form.dataset.guestId = guest.id;
     form.dataset.guestName = guest.name;
     form.dataset.token = token;
     form.dataset.maxAttendees = String(maxPax);
-    
-    const countInput = $('attendeeCount');
-    if (countInput) {
-      countInput.max = String(maxPax);
-    }
+
+    // ★ මෙතැනදී Dropdown එකට 1 සිට maxPax (උදා: 3) දක්වා Options වැටේ ★
+    const currentSelectedCount = rsvp && rsvp.attendeeCount ? rsvp.attendeeCount : 1;
+    populatePaxDropdown(maxPax, currentSelectedCount);
 
     section.classList.remove('hidden');
 
+    // 4. කලින් RSVP කර ඇත්නම් අදාළ දත්ත Form එකට පිරවීම
     if (rsvp) {
-      $('rsvpStatus').value = rsvp.status === 'Attending' ? 'attending' : 'not_attending';
-      if (countInput) countInput.value = String(rsvp.attendeeCount || 1);
-      $('guestMessage').value = rsvp.message || '';
-      notice.textContent = 'You can update your RSVP below.';
+      if ($('rsvpStatus')) {
+        $('rsvpStatus').value = rsvp.status === 'Attending' ? 'attending' : 'not_attending';
+      }
+      if ($('guestMessage')) {
+        $('guestMessage').value = rsvp.message || '';
+      }
+      if (notice) {
+        notice.textContent = 'You can update your RSVP below.';
+      }
     }
-    updateRsvpAttendeeControl();
+
+    if (typeof updateRsvpAttendeeControl === 'function') {
+      updateRsvpAttendeeControl();
+    }
   }).catch(() => {
     section.classList.remove('hidden');
     form.classList.add('hidden');
-    notice.textContent = 'This personalized invitation link could not be verified. Please use the link sent to you.';
+    if (notice) {
+      notice.textContent = 'This personalized invitation link could not be verified. Please use the link sent to you.';
+    }
   });
 }
 
@@ -1211,3 +1189,4 @@ function setupPaxDropdown(paxLimit) {
 
 // පිටුව Load වන විට ක්‍රියාත්මක කරන්න
 setupPaxDropdown(maxPax);
+
