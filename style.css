@@ -2022,90 +2022,185 @@ button {
 }
 
 /* =========================================================
-   PORUWA CEREMONY TIME & EVENT DETAILS
+   PORUWA CEREMONY - SINGLE LUXURY CARD (MATCH INVITATION CARD)
 ========================================================= */
-.poruwa-event-section {
-  padding: 35px 20px;
-  background: transparent;
+
+/* 1. පිටත ප්‍රධාන Section එක */
+.poruwa-section {
+  padding: 40px 16px !important;
+  background: transparent !important;
 }
 
-.poruwa-detail-card {
-  max-width: 580px;
-  margin: 0 auto;
-  background: #ffffff;
-  border: 1px solid rgba(158, 122, 54, 0.3);
-  border-radius: 6px;
-  padding: 35px 25px;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+/* 2. ප්‍රධාන තනි Card එක (Invitation Card එකේ Width & Border-Radius වලට සමානයි) */
+.poruwa-section .section-inner {
+  max-width: 580px !important;                               /* Invitation Card එක හා සමාන පළල */
+  width: 100% !important;
+  margin: 20px auto !important;
+  padding: 45px 30px !important;
+  background: rgba(255, 255, 255, 0.96) !important;          /* පිරිසිදු සුදු පැහැය */
+  border-radius: 26px !important;                            /* Invitation Card එකේ Border Radius එක */
+  border: 1px solid rgba(201, 168, 76, 0.3) !important;     /* Luxury Gold Border */
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.06), 
+              0 2px 12px rgba(201, 168, 76, 0.08) !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
 }
 
-.poruwa-gold-badge {
-  display: inline-block;
-  font-family: 'Cinzel', serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
-  color: #9e7a36;
-  background: rgba(158, 122, 54, 0.1);
-  padding: 5px 14px;
-  border-radius: 20px;
-  margin-bottom: 12px;
+/* 3. ඇතුළත තිබූ අනවශ්‍ය දෙවන Card එක (Inner Card) සම්පූර්ණයෙන්ම ඉවත් කිරීම */
+.poruwa-section .poruwa-card,
+.poruwa-section .glass-card,
+.poruwa-section .poruwa-detail-card {
+  background: transparent !important;                        /* ඇතුළත කාඩ්පතේ Background ඉවත් කරයි */
+  border: none !important;                                  /* ඇතුළත Border ඉවත් කරයි */
+  box-shadow: none !important;                               /* ඇතුළත Shadow ඉවත් කරයි */
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
 }
 
-.poruwa-title {
-  font-family: 'Cinzel', serif;
-  font-size: 34px;
-  font-weight: 700;
-  color: #5c4315;
-  margin: 0 0 18px 0;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+/* 4. "TRADITIONAL SRI LANKAN" සහ "PORUWA CEREMONY" මාතෘකා */
+.poruwa-section .section-header {
+  margin-bottom: 22px !important;
 }
 
-.poruwa-time-highlight {
-  background: #fbf9f5;
-  border-top: 1px solid rgba(158, 122, 54, 0.3);
-  border-bottom: 1px solid rgba(158, 122, 54, 0.3);
-  padding: 16px 10px;
-  margin: 15px 0 22px 0;
+.poruwa-section .section-eyebrow {
+  font-family: 'Cinzel', serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 3px !important;
+  color: #9e7a36 !important;
+  text-transform: uppercase !important;
+  margin-bottom: 6px !important;
 }
 
-.poruwa-nakatha-label {
-  display: block;
-  font-family: 'Cinzel', serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  color: #9e7a36;
-  margin-bottom: 4px;
+.poruwa-section .section-title {
+  font-family: 'Cinzel', serif !important;
+  font-size: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: 2px !important;
+  color: #5c4315 !important;
+  text-transform: uppercase !important;
+  margin: 0 0 12px 0 !important;
 }
 
-.poruwa-exact-time {
-  font-family: 'Cinzel', serif;
-  font-size: 36px;
-  font-weight: 700;
-  color: #7a5818;
-  letter-spacing: 2px;
+.poruwa-section .gold-rule {
+  width: 60px !important;
+  height: 2px !important;
+  background: linear-gradient(90deg, transparent, #c9a84c, transparent) !important;
+  margin: 0 auto 24px auto !important;
 }
 
-.poruwa-event-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
+/* 5. "To Celebrate Our Special Day" මාතෘකාව */
+.poruwa-event-intro,
+.card-celebrate-label {
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
+  font-size: clamp(1.65rem, 4vw, 2.1rem) !important;
+  font-weight: 600 !important;
+  font-style: italic !important;
+  color: #8c6820 !important;
+  line-height: 1.3 !important;
+  margin: 0 0 22px 0 !important;
+  text-align: center !important;
 }
 
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 17px;
-  font-weight: 600;
-  color: #2d2824;
+/* 6. Date, Celebration, Poruwa Ceremony අයිතම පේළි */
+.poruwa-event-main {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  padding: 16px 8px !important;
+  border-top: 1px solid rgba(201, 168, 76, 0.3) !important;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.3) !important;
 }
 
+.poruwa-event-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 16px !important;
+  text-align: left !important;
+  padding: 6px 10px !important;
+}
+
+/* Icons */
+.poruwa-event-icon {
+  font-size: 22px !important;
+  color: #b8860b !important;
+  flex-shrink: 0 !important;
+  width: 44px !important;
+  height: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(201, 168, 76, 0.1) !important;
+  border: 1px solid rgba(201, 168, 76, 0.4) !important;
+  border-radius: 50% !important;
+}
+
+/* Labels (DATE, CELEBRATION, PORUWA CEREMONY) */
+.poruwa-event-label {
+  display: block !important;
+  font-family: 'Cinzel', serif !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 2px !important;
+  color: #9e7a36 !important;
+  text-transform: uppercase !important;
+  margin-bottom: 4px !important;
+}
+
+/* Values (දිනය හා වේලාවන්) */
+.poruwa-event-item p {
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
+  font-size: 19.5px !important;
+  font-weight: 700 !important;
+  color: #2c2724 !important;
+  margin: 0 !important;
+  line-height: 1.25 !important;
+}
+
+/* අනවශ්‍ය ඉරි සඟවයි */
+.poruwa-event-divider {
+  display: none !important;
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+  .poruwa-section .section-inner {
+    padding: 35px 18px !important;
+    border-radius: 22px !important;
+  }
+  .poruwa-section .section-title {
+    font-size: 26px !important;
+  }
+  .poruwa-event-item p {
+    font-size: 18.5px !important;
+  }
+}
+
+/* =========================================================
+   PORUWA CEREMONY - INCREASE DATE & TIME FONT SIZES
+========================================================= */
+
+/* Desktop / Tablet සදහා දිනය සහ වේලාවන්ගේ අකුරු විශාල කිරීම */
+.poruwa-section .poruwa-event-item p,
+.poruwa-event-item p {
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
+  font-size: 24px !important;            /* පෙර තිබූ 19.5px සිට 24px දක්වා කැපී පෙනෙන ලෙස විශාල කරන ලදී */
+  font-weight: 700 !important;
+  color: #2c2724 !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+}
+
+
+@media (max-width: 600px) {
+  .poruwa-section .poruwa-event-item p,
+  .poruwa-event-item p {
+    font-size: 21.5px !important;        
+    line-height: 1.35 !important;
+  }
+}
 /* =========================================================
    THANK YOU: TRADITIONAL MAGUL PORUWA ARCHITECTURE
 ========================================================= */
@@ -2572,3 +2667,4 @@ button {
     margin: 0 auto;
   }
 }
+
