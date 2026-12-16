@@ -308,7 +308,7 @@ function readGuestFromURL() {
     const invPhrase = $('invGuestPhrase');
     
     // 1. Guest ගේ නම කාඩ්පතේ සටහන් කිරීම
-    if (heroName) heroName.textContent = guest.name;
+    // if (heroName) heroName.textContent = guest.name;
     if (invName) invName.textContent = guest.name;
 
     // 2. Google Sheet එකෙන් no.pax කියවා ගැනීම (සියලුම possible keys පරීක්ෂා කරයි)

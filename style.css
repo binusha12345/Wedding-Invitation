@@ -2683,3 +2683,35 @@ button {
   }
 }
 
+/* Static Hero Cordially Invites Styling */
+.hero-welcome-label {
+  font-family: 'Cinzel', Georgia, serif !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 4px !important;
+  color: #a38136 !important;
+  text-transform: uppercase !important;
+  margin-bottom: 6px !important;
+}
+
+.hero-cordially-title {
+  font-family: 'Cinzel', Georgia, serif !important;
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: 3px !important;
+  color: #2c2724 !important;
+  text-transform: uppercase !important;
+  margin: 0 0 12px 0 !important;
+  line-height: 1.3 !important;
+}
+
+@media (max-width: 600px) {
+  .hero-cordially-title {
+    font-size: 21px !important;
+    letter-spacing: 2px !important;
+  }
+  .hero-welcome-label {
+    font-size: 12px !important;
+    letter-spacing: 3px !important;
+  }
+}
