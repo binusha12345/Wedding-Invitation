@@ -259,22 +259,6 @@ function startHeroAnimation() {
 /* =========================================================
    PERSONALIZED GUEST NAME & EXACT PAX INVITATION LOGIC
 ========================================================= */
-function getInvitationPhrase(maxPax, cardName) {
-  const pax = Number(maxPax) || 1;
-
-  if (pax === 1) {
-    return ''; // Pax 1: කිසිදු අමතර ආමන්ත්‍රණයක් නැත
-  } else if (pax === 2) {
-    return '(Both of you)';
-  } else if (pax === 3 || pax === 4) {
-    return '(You and your family)';
-  } else if (pax === 5) {
-    return '(Family)';
-  } else if (pax >= 6) {
-    return cardName ? `(${cardName})` : '';
-  }
-  return '';
-}
 
 function readGuestFromURL() {
   const params = new URLSearchParams(window.location.search);
@@ -314,6 +298,72 @@ function readGuestFromURL() {
         invPhrase.style.display = 'none';
       }
     }
+
+    // ==========================================
+// DYNAMIC PAX DROPDOWN UPDATER (Excel / Sheet Sync)
+// ==========================================
+function updatePaxDropdown(count) {
+  const select = document.getElementById('attendeeCount');
+  if (!select) return;
+
+  const maxLimit = Math.max(1, parseInt(count, 10) || 1);
+  select.innerHTML = ''; // පැරණි Options ඉවත් කරයි
+
+  // 1 සිට Sheet එකේ ඇති no.pax ගණන දක්වා Options නිර්මාණය කරයි
+  for (let i = 1; i <= maxLimit; i++) {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = i === 1 ? '1 Person' : `${i} Persons`;
+    select.appendChild(opt);
+  }
+
+  // ආරම්භක අගය 1 ලෙස තබයි
+  select.value = "1";
+}
+
+// ==========================================
+// GUEST DETAILS & NO.PAX RESOLVER
+// ==========================================
+function loadGuestAndPax() {
+  const urlParams = new URLSearchParams(window.location.search);
+  
+  // 1. URL එකෙන් no.pax ඇත්නම් ක්ෂණිකව කියවා ගැනීම (Fast Load)
+  let initialPax = urlParams.get('pax') || 
+                   urlParams.get('no.pax') || 
+                   urlParams.get('max_attendees') || 1;
+
+  // මුලින්ම URL එකේ අගයට Dropdown එක හදයි
+  updatePaxDropdown(initialPax);
+
+  const guestId = urlParams.get('id');
+  const guestToken = urlParams.get('token');
+
+  // 2. Google Sheet / Netlify Function එකෙන් data fetch කිරීම
+  if (guestId) {
+    fetch(`/.netlify/functions/guest?id=${encodeURIComponent(guestId)}&token=${encodeURIComponent(guestToken)}`)
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data && data.guest) {
+          // Excel / Google Sheet එකේ column එක no.pax, no_pax, pax, max_attendees කුමක් වුවත් කියවා ගනී
+          const sheetPax = data.guest['no.pax'] || 
+                           data.guest['No.pax'] || 
+                           data.guest['no_pax'] || 
+                           data.guest.pax || 
+                           data.guest.max_attendees || 
+                           initialPax;
+
+          // Google Sheet එකේ අගය (3) ලැබුණු සැණින් Dropdown එක Update කරයි!
+          updatePaxDropdown(sheetPax);
+        }
+      })
+      .catch(err => {
+        console.log('Error loading sheet pax:', err);
+      });
+  }
+}
+
+// පිටුව Load වන විට මෙය ක්‍රියාත්මක කරන්න
+document.addEventListener('DOMContentLoaded', loadGuestAndPax);
 
     // 3. Form Dataset & Limits
     form.dataset.guestId = guest.id;
