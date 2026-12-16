@@ -1036,7 +1036,6 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
-
 // ========================================================
 // MOBILE INSTANT-LOAD & FAIL-SAFE (කවදාවත් හිර නොවීමට)
 // ========================================================
@@ -1057,39 +1056,86 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(dismissPreloader, 800);
 });
 
-// 2. වීඩියෝ/සින්දු පරක්කු වුවත් තත්පර 1.8කින් අනිවාර්යයෙන්ම Loading Screen එක ඉවත් කරයි
+// 2. තත්පර 1.8කින් අනිවාර්යයෙන්ම Loading Screen එක ඉවත් කරයි
 setTimeout(dismissPreloader, 1800);
 
-// 3. iPhone / Android වල Autoplay Error නිසා අඩවිය Freeze වීම වැළැක්වීම
-document.addEventListener('DOMContentLoaded', () => {
-  const vids = document.querySelectorAll('video');
-  vids.forEach(v => {
-    v.muted = true;
-    const playPromise = v.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(err => {
-        console.log("Mobile autoplay deferred smoothly:", err);
-      });
-    }
-  });
-});
 
+// ========================================================
+// MOBILE-BULLETPROOF INTRO & MUSIC CONTROLLER (SOUND FIXED)
+// ========================================================
 document.addEventListener('DOMContentLoaded', () => {
-  const weddingVideos = document.querySelectorAll('.intro-video-player, .hero-bg-video');
-  
-  weddingVideos.forEach(vid => {
-    vid.muted = true;
-    vid.defaultMuted = true;
-    
-    // Play කිරීමට උත්සාහ කිරීම
-    const promise = vid.play();
-    if (promise !== undefined) {
-      promise.catch(() => {
-        // Battery Saver නිසා Autoplay නැවතුනහොත් User පළමු වර Touch කළ විට Play කිරීම
-        document.body.addEventListener('touchstart', () => {
-          vid.play();
-        }, { once: true });
+  const tapOverlay = document.getElementById('introTapOverlay');
+  const videoOverlay = document.getElementById('introVideoOverlay');
+  const introVideo = document.getElementById('introVideo');
+  const audio = document.getElementById('weddingAudio');
+  const musicBtn = document.getElementById('musicBtn'); // සංගීත බොත්තම
+
+  if (!tapOverlay || !introVideo) return;
+
+  let isTriggered = false;
+
+  function handleStartWithSound(e) {
+    if (isTriggered) return;
+    isTriggered = true;
+
+    // 1. "TAP TO START" Overlay එක වහාම සඟවන්න
+    tapOverlay.style.opacity = '0';
+    tapOverlay.style.pointerEvents = 'none';
+    setTimeout(() => {
+      tapOverlay.style.display = 'none';
+    }, 300);
+
+    // 2. අමුත්තා Touch කළ සැනින්ම BACKGROUND AUDIO එක සෘජුවම Play කිරීම (No Delay)
+    if (audio) {
+      audio.muted = false;
+      audio.volume = 1.0;
+      const audioPromise = audio.play();
+      if (audioPromise !== undefined) {
+        audioPromise
+          .then(() => {
+            console.log("Wedding music started successfully");
+            if (musicBtn) musicBtn.classList.add('playing');
+          })
+          .catch(err => {
+            console.warn("Audio autoplay blocked by device:", err);
+          });
+      }
+    }
+
+    // 3. INTRO VIDEO එක ශබ්දය සහිතව Play කිරීම
+    introVideo.muted = false;
+    introVideo.playsInline = true;
+
+    const vidPromise = introVideo.play();
+    if (vidPromise !== undefined) {
+      vidPromise.catch(err => {
+        console.warn("Video sound restricted, playing video muted while background audio plays:", err);
+        // Mobile එකෙන් Video Sound block කළහොත් Video එක Muted කර Play කරයි (නමුත් Background Song එක ඇසේ)
+        introVideo.muted = true;
+        introVideo.play().catch(() => finishIntro());
       });
     }
-  });
+
+    // 4. වීඩියෝව අවසන් වූ පසු Overlay එක ඉවත් කර අඩවිය පෙන්වීම
+    introVideo.addEventListener('ended', finishIntro, { once: true });
+
+    // 5. Fail-Safe: තත්පර 8.5කින් අනිවාර්යයෙන්ම Main Site එකට යවයි
+    setTimeout(finishIntro, 8500);
+  }
+
+  function finishIntro() {
+    if (!videoOverlay) return;
+    videoOverlay.style.transition = 'opacity 1s ease, visibility 1s ease';
+    videoOverlay.style.opacity = '0';
+    videoOverlay.style.visibility = 'hidden';
+    videoOverlay.style.pointerEvents = 'none';
+
+    setTimeout(() => {
+      videoOverlay.remove();
+    }, 1000);
+  }
+
+  // Mobile Touch සහ PC Click යන දෙකටම ක්ෂණිකව වැඩ කිරීමට
+  tapOverlay.addEventListener('click', handleStartWithSound);
+  tapOverlay.addEventListener('touchend', handleStartWithSound);
 });

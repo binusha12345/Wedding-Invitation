@@ -59,28 +59,28 @@
 <body>
 
 <!-- INTRO VIDEO OVERLAY -->
-<div id="introVideoOverlay" class="intro-video-overlay">
+<!-- INTRO VIDEO (preload="auto" සහ #t නැති පිරිසිදු ලින්ක් එක) -->
+<div class="intro-video-overlay" id="introVideoOverlay">
+  <video class="intro-video-player" 
+         id="introVideo"
+         playsinline 
+         webkit-playsinline 
+         preload="auto"
+         muted>
+    <source src="images/video1.mp4" type="video/mp4">
+  </video>
 
-  <div id="introTapOverlay" class="intro-tap-overlay">
+  <!-- TAP TO START OVERLAY -->
+  <div class="intro-tap-overlay" id="introTapOverlay">
     <div class="intro-tap-content">
       <div class="intro-tap-icon">🔔</div>
-      <p class="intro-tap-text">Tap to Start</p>
+      <p class="intro-tap-text">TAP TO START</p>
       <p class="intro-tap-sub">Touch anywhere to play with sound</p>
     </div>
   </div>
-
- <video class="intro-video-player" 
-       autoplay 
-       muted 
-       loop 
-       playsinline 
-       webkit-playsinline 
-       preload="metadata">
-  <!-- අගට #t=0.001 එකතු කිරීමෙන් පළමු frame එක auto poster එකක් වේ -->
-  <source src="images/video1.mp4#t=0.001" type="video/mp4">
-</video>
-
 </div>
+
+ 
 
   <!-- ====================================================
        LOADING SCREEN
@@ -413,7 +413,7 @@
         <div class="venue-single">
           <div class="venue-img-wrap">
             <img
-              src="images/hotel1.jpg"
+              src="images/hotel1.webp"
               alt="Hotel Shiny exterior — wedding venue"
               class="venue-img"
               loading="lazy"
