@@ -48,7 +48,7 @@ function init() {
    Called ONLY after intro video finishes
 ========================================================= */
 function startHeavyAnimations() {
-  initPetalSystem();
+  //initPetalSystem();
   initSparkleSystem();
   initButterflySystem();
   initScrollReveal();
@@ -256,28 +256,22 @@ function startHeroAnimation() {
     if (banner) banner.classList.add('visible');
   }, 2000);
 }
-
 /* =========================================================
-   PERSONALIZED GUEST NAME & RESPECTFUL INVITATION PHRASE
+   PERSONALIZED GUEST NAME & EXACT PAX INVITATION LOGIC
 ========================================================= */
-function getInvitationPhrase(maxPax, guestName) {
+function getInvitationPhrase(maxPax, cardName) {
   const pax = Number(maxPax) || 1;
 
   if (pax === 1) {
-    // Pax 1: කිසිදු ආසන ගණනක් නොපෙන්වයි
-    return '';
+    return ''; // Pax 1: කිසිදු අමතර ආමන්ත්‍රණයක් නැත
   } else if (pax === 2) {
-    // Pax 2: Both of you
-    return 'Both of you';
+    return '(Both of you)';
   } else if (pax === 3 || pax === 4) {
-    // Pax 3 & 4: You and your family
-    return 'You and your family';
+    return '(You and your family)';
   } else if (pax === 5) {
-    // Pax 5: Family
-    return 'Family';
+    return '(Family)';
   } else if (pax >= 6) {
-    // Pax 6, 7, 8, 9, 10, 12+: Name on the invitation card
-    return guestName;
+    return cardName ? `(${cardName})` : '';
   }
   return '';
 }
@@ -301,39 +295,27 @@ function readGuestFromURL() {
   }).then(({ guest, rsvp }) => {
     const heroName = $('heroGuestName');
     const invName = $('invGuestName');
+    const invPhrase = $('invGuestPhrase');
     
-    // 1. Guest ගේ නම පෙන්වීම
+    // 1. Guest ගේ නම කාඩ්පතේ සටහන් කිරීම
     if (heroName) heroName.textContent = guest.name;
     if (invName) invName.textContent = guest.name;
 
-    // 2. Pax ගණන අනුව ගෞරවනීය ආමන්ත්‍රණය පෙන්වීම (No Tickets / No Seat Badges)
+    // 2. Pax ගණන අනුව අදාළ ආමන්ත්‍රණය පෙන්වීම
     const maxPax = Number(guest.maxAttendees || 1);
     const phrase = getInvitationPhrase(maxPax, guest.name);
 
-    if (invName) {
-      let phraseEl = $('invGuestPhrase');
-      if (!phraseEl) {
-        phraseEl = document.createElement('div');
-        phraseEl.id = 'invGuestPhrase';
-        invName.insertAdjacentElement('afterend', phraseEl);
-      }
-
-      if (phrase && phrase.trim() !== '') {
-        // ඉතා සුන්දර, සම්භාව්‍ය Wedding Subtitle එකක් ලෙස පෙන්වීම
-        phraseEl.innerHTML = `
-          <div style="margin-top: 8px; font-size: 16px; font-style: italic; color: #a38136; letter-spacing: 0.5px; font-family: 'Playfair Display', serif, Georgia;">
-            ${maxPax >= 6 ? phrase : `— ${phrase} —`}
-          </div>
-        `;
-        phraseEl.style.display = 'block';
+    if (invPhrase) {
+      if (phrase) {
+        invPhrase.textContent = phrase;
+        invPhrase.style.display = 'block';
       } else {
-        // Pax = 1 වූ විට කිසිවක් නොපෙන්වයි
-        phraseEl.innerHTML = '';
-        phraseEl.style.display = 'none';
+        invPhrase.textContent = '';
+        invPhrase.style.display = 'none';
       }
     }
 
-    // 3. Form එකේ Limits සකස් කිරීම
+    // 3. Form Dataset & Limits
     form.dataset.guestId = guest.id;
     form.dataset.guestName = guest.name;
     form.dataset.token = token;
@@ -346,12 +328,11 @@ function readGuestFromURL() {
 
     section.classList.remove('hidden');
 
-    // Guest දැනටමත් RSVP කර ඇත්නම්
     if (rsvp) {
       $('rsvpStatus').value = rsvp.status === 'Attending' ? 'attending' : 'not_attending';
       if (countInput) countInput.value = String(rsvp.attendeeCount || 1);
       $('guestMessage').value = rsvp.message || '';
-      notice.textContent = 'You have already submitted an RSVP. You can update your response below.';
+      notice.textContent = 'You can update your RSVP below.';
     }
     updateRsvpAttendeeControl();
   }).catch(() => {
@@ -556,6 +537,7 @@ const PETAL_COLORS = [
 ];
 
 function initPetalSystem() {
+  return
   if (!petalCanvas || petalAnimating) return;
   petalAnimating = true;
   petalCtx = petalCanvas.getContext('2d');

@@ -17,6 +17,11 @@
   <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
   <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
 
+  <!-- Google Fonts: Great Vibes (Names), Cinzel (Topics), Cormorant Garamond (Card Body) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Great+Vibes&display=swap" rel="stylesheet">
+
   <!-- =====================================================
        GOOGLE FONTS — non-blocking load
        Using media="print" trick so fonts don't block render
@@ -226,91 +231,138 @@
   <main id="mainContent" class="main-content hidden">
 
     <!-- ── SECTION 2: INVITATION CARD ── -->
-    <section id="invitation" class="section invitation-section reveal">
-      <div class="section-inner">
-        <div class="invitation-card glass-card">
+<!-- WEDDING CARD SECTION (Matches Printed Physical Invitation 1:1) -->
+<section id="invitation" class="invitation-section reveal">
+  <div class="wedding-card-container">
+    
+    <!-- Top Floral Frame Corner -->
+    <div class="card-floral floral-top-left"></div>
+    <div class="card-border-frame"></div>
 
-          <div class="inv-ornament-top" aria-hidden="true">
-            <span class="ornament-line"></span>
-            <span class="ornament-icon">✦</span>
-            <span class="ornament-line"></span>
-          </div>
+    <!-- 1. Couple Names -->
+    <div class="card-couple-wrap">
+      <h1 class="card-couple-name">Vishwa</h1>
+      <span class="card-ampersand">&</span>
+      <h1 class="card-couple-name">Eshika</h1>
+    </div>
 
-          <p class="inv-salutation">Dear</p>
-          <h2 class="inv-guest-name" id="invGuestName">Honoured Guest</h2>
-          <div class="inv-divider" aria-hidden="true">❦</div>
+    <!-- 2. Groom Parents -->
+    <div class="card-section-label">SON OF</div>
+    <div class="card-parent-names">
+      MR. DAYAWANSHA WELLAGE &amp; MRS. MANGALIKA HENDAWITHARANA
+    </div>
 
-          <p class="inv-body">
-            You are warmly invited to celebrate<br />
-            the joyous wedding of
-          </p>
+    <!-- 3. Together With -->
+    <div class="card-section-label together-label">TOGETHER WITH</div>
 
-          <div class="couple-names-display">
-            <span class="groom-name-display">Vishwa Nirmal</span>
-            <span class="ampersand">&amp;</span>
-            <span class="bride-name-display">Eshika Kodithuwakku</span>
-          </div>
+    <!-- 4. Bride Parents -->
+    <div class="card-section-label">DAUGHTER OF</div>
+    <div class="card-parent-names">
+      MR. NISHANTHA KODITHUWAKKU &amp; MRS. IRANGIKA SHAMALI
+    </div>
 
-          <div class="inv-date-block">
-            <div class="inv-date-label">Thursday</div>
-            <div class="inv-date-value">28th January, 2027</div>
-            <div class="inv-time-value">9.30 AM</div>
-          </div>
+    <!-- 5. Request Presence -->
+    <div class="card-request-label">REQUEST THE GRACIOUS PRESENCE OF</div>
 
-          <div class="inv-ornament-bottom" aria-hidden="true">
-            <span class="ornament-line"></span>
-            <span class="ornament-icon">✦</span>
-            <span class="ornament-line"></span>
-          </div>
+    <!-- 6. Personalized Guest Slot (Auto updated from Excel Pax) -->
+    <div class="card-guest-box">
+      <div id="invGuestName" class="card-guest-name">Valued Guest</div>
+      <div id="invGuestPhrase" class="card-guest-phrase"></div>
+    </div>
 
-        </div>
+    <!-- 7. Celebrate Notice -->
+    <div class="card-celebrate-label">TO CELEBRATE OUR SPECIAL DAY</div>
+
+    <!-- 8. Date Box -->
+    <div class="card-date-wrapper">
+      <div class="card-date-day">ON THURSDAY</div>
+      <div class="card-date-grid">
+        <div class="date-month">JANUARY</div>
+        <div class="date-day-num">28<span class="date-th">th</span></div>
+        <div class="date-year">2027</div>
       </div>
-    </section>
+    </div>
+
+    <!-- 9. Times & Poruwa Ceremony 
+    <div class="card-time-block">
+      <div class="card-time-main">FROM 9.30 A.M TO 4.00 P.M</div>
+      <div class="card-ceremony">(PORUWA CEREMONY AT 10.15 A.M)</div>
+    </div>-->
+
+    <!-- 10. Venue -->
+    <div class="card-venue-block">
+      <div class="card-venue-at">AT</div>
+      <div class="card-hotel-name">HOTEL SHINY</div>
+      <div class="card-city-name">HIKKADUWA.</div>
+    </div>
+
+    <!-- 11. Bottom RSVP & Contact Details 
+    <div class="card-footer-grid">
+      <div class="card-rsvp-box">
+        <span class="rsvp-title">RSVP</span>
+        <div class="rsvp-phone">VISHWA <strong>076 846 7015</strong></div>
+        <div class="rsvp-phone">ESHIKA <strong>076 944 1507</strong></div>
+      </div>
+    </div>-->
+
+    <!-- Bottom Floral Frame Corner -->
+    <div class="card-floral floral-bottom-right"></div>
+  </div>
+</section>
 
     
     <!-- ── SECTION 4: PORUWA CEREMONY ── -->
-    <section id="poruwa" class="section poruwa-section reveal">
-      <div class="section-inner">
+<section id="poruwa" class="section poruwa-section reveal">
+  <div class="section-inner">
 
-        <div class="section-header">
-          <p class="section-eyebrow">Traditional Sri Lankan</p>
-          <h2 class="section-title">Poruwa Ceremony</h2>
-          <div class="gold-rule"></div>
-        </div>
+    <div class="section-header">
+      <p class="section-eyebrow">Traditional Sri Lankan</p>
+      <h2 class="section-title">Poruwa Ceremony</h2>
+      <div class="gold-rule"></div>
+    </div>
 
-        <div class="poruwa-card glass-card">
-          <div class="poruwa-event">
-            <p class="poruwa-event-intro">To Celebrate Our Special Day</p>
+    <div class="poruwa-card glass-card">
+      <div class="poruwa-event">
+        <p class="poruwa-event-intro">To Celebrate Our Special Day</p>
 
-            <div class="poruwa-event-main">
-              <div class="poruwa-event-item poruwa-date">
-                <span class="poruwa-event-icon" aria-hidden="true">✦</span>
-                <div>
-                  <span class="poruwa-event-label">Date</span>
-                  <p>Thursday, 28th January, 2027</p>
-                </div>
-              </div>
-
-              <div class="poruwa-event-divider" aria-hidden="true"></div>
-
-              <div class="poruwa-event-item poruwa-time">
-                <span class="poruwa-event-icon" aria-hidden="true">◷</span>
-                <div>
-                  <span class="poruwa-event-label">Celebration</span>
-                  <p>9.30 a.m. to 4.00 p.m.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="poruwa-ceremony-time">
-              <span>Poruwa Ceremony</span>
-              <strong>10.15 a.m.</strong>
+        <div class="poruwa-event-main">
+          <!-- 1. Date -->
+          <div class="poruwa-event-item poruwa-date">
+            <span class="poruwa-event-icon" aria-hidden="true">✦</span>
+            <div>
+              <span class="poruwa-event-label">Date</span>
+              <p>Thursday, 28th January, 2027</p>
             </div>
           </div>
-        </div><!-- end .poruwa-card -->
+
+          <div class="poruwa-event-divider" aria-hidden="true"></div>
+
+          <!-- 2. Celebration Time -->
+          <div class="poruwa-event-item poruwa-time">
+            <span class="poruwa-event-icon" aria-hidden="true">◷</span>
+            <div>
+              <span class="poruwa-event-label">Celebration</span>
+              <p>9.30 a.m. to 4.00 p.m.</p>
+            </div>
+          </div>
+
+          <div class="poruwa-event-divider" aria-hidden="true"></div>
+
+          <!-- 3. Poruwa Ceremony (Exact Same Structure) -->
+          <div class="poruwa-event-item poruwa-ceremony">
+            <span class="poruwa-event-icon" aria-hidden="true">⚜</span>
+            <div>
+              <span class="poruwa-event-label">Poruwa Ceremony</span>
+              <p style="font-size: large;">10.15 a.m.</p>
+            </div>
+          </div>
+        </div>
 
       </div>
-    </section>
+    </div><!-- end .poruwa-card -->
+
+  </div>
+</section>
 
     <!-- ── SECTION 5: COUNTDOWN ── -->
     <section id="countdown" class="section countdown-section reveal">
@@ -341,9 +393,9 @@
           </div>
         </div>
 
-        <div class="countdown-subtitle">
+        <!--<div class="countdown-subtitle">
           <p>28th January, 2027 · 9.30 AM</p>
-        </div>
+        </div>-->
 
       </div>
     </section>
@@ -386,7 +438,7 @@
               </div>
             </div>
           </div>
-          <div class="venue-detail-row">
+          <!--<div class="venue-detail-row">
             <span class="venue-detail-icon" aria-hidden="true">📅</span>
             <div>
               <div class="venue-detail-label">Date &amp; Time</div>
@@ -394,7 +446,7 @@
                 Thursday, 28th January 2027 · 9.30 AM
               </div>
             </div>
-          </div>
+          </div>-->
         </div>
 
       </div>
@@ -489,70 +541,76 @@
     </section>
 
 
-    <!-- ── SECTION 8: THANK YOU ── -->
-    <section id="thankyou" class="section thankyou-section reveal">
-      <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+<!-- =========================================================
+     THANK YOU SECTION (Luxury Rounded Card Style)
+========================================================= -->
+<section id="thankyou" class="thankyou-luxury-section reveal">
+  <div class="thankyou-card-wrap">
+    <div class="thankyou-luxury-card">
+      
+      <!-- Top Decorative Line -->
+      <div class="card-ornament-row">
+        <span class="ornament-line"></span>
+        <span class="ornament-gem">✦</span>
+        <span class="ornament-line"></span>
+      </div>
 
-      <div class="section-inner thankyou-inner">
-        <div class="thankyou-card glass-card">
+      <!-- Header Titles -->
+      <p class="ty-eyebrow">With Heartfelt Gratitude</p>
+      <h2 class="ty-main-title">THANK YOU</h2>
 
-          <div class="ty-ornament-top" aria-hidden="true">
-            <span class="ornament-line"></span>
-            <span class="ornament-icon">✦</span>
-            <span class="ornament-line"></span>
-          </div>
+      <!-- Gold Divider -->
+      <div class="gold-rule-small"></div>
 
-          <h2 class="ty-title">Thank You</h2>
-          <div class="ty-heart" aria-hidden="true">♥</div>
+      <!-- Blessing / Message Text -->
+      <p class="ty-blessing-text">
+        Your presence, love, and prayers mean the world to us as we begin this beautiful new chapter of our lives together.
+      </p>
 
-          <p class="ty-message">
-            We look forward to celebrating<br />
-            this special day with you.
-          </p>
+      <!-- Couple Signature -->
+      <div class="ty-couple-signature">
+        Vishwa & Eshika
+      </div>
 
-          <div class="ty-divider" aria-hidden="true">❦</div>
+      <!-- Date & Location 
+      <p class="ty-date-venue">
+        Thursday, 28th January 2027 • Hotel Shiny, Hikkaduwa
+      </p>-->
 
-          <p class="ty-closing">With Love,</p>
-          <h3 class="ty-couple">Ashan &amp; Dilini</h3>
+      <!-- Middle Decorative Line -->
+      <div class="card-ornament-row" style="margin: 25px 0 18px 0;">
+        <span class="ornament-line"></span>
+        <span class="ornament-gem">⚜</span>
+        <span class="ornament-line"></span>
+      </div>
 
-          <!-- Contact Details -->
-          <div class="ty-family-contact">
-            <p class="ty-contact-heading">For Further Details</p>
+      <!-- Family Contacts -->
+      <div class="ty-contacts-box">
+        <div class="ty-contact-col">
+          <span class="ty-contact-label">Groom</span>
+          <p class="ty-parent-names">Mr. Vishwa Nirmal</p>
+          <a href="tel:0768467015" class="ty-phone-link">078 846 7015</a>
+        </div>
 
-            <div class="ty-contact-item">
-              <span class="ty-contact-role">Groom's Mother</span>
-              <h4 class="ty-contact-name">Mrs. Mangalika</h4>
-              <a
-                href="tel:+94775643491"
-                class="ty-contact-phone"
-                aria-label="Call Mrs. Mangalika"
-              >
-                +94 77 564 3491
-              </a>
-            </div>
+        <div class="ty-contact-divider"></div>
 
-            <div class="ty-contact-item">
-              <span class="ty-contact-role">Bride's Father</span>
-              <h4 class="ty-contact-name">Mr. Nishantha</h4>
-              <a
-                href="tel:+94702879496"
-                class="ty-contact-phone"
-                aria-label="Call Mr. Nishantha"
-              >
-                +94 70 287 9496
-              </a>
-            </div>
-          </div>
-
-          <div class="ty-ornament-bottom" aria-hidden="true">
-            <span class="ornament-line"></span>
-            <span class="ornament-icon">✦</span>
-            <span class="ornament-line"></span>
-          </div>
-
+        <div class="ty-contact-col">
+          <span class="ty-contact-label">Bride</span>
+          <p class="ty-parent-names">Ms. Eshika Nishadini</p>
+          <a href="tel:0769441507" class="ty-phone-link">076 944 1507</a>
         </div>
       </div>
-    </section>
+
+      <!-- Bottom Decorative Line -->
+      <div class="card-ornament-row" style="margin-top: 22px;">
+        <span class="ornament-line"></span>
+        <span class="ornament-gem">✦</span>
+        <span class="ornament-line"></span>
+      </div>
+
+    </div>
+  </div>
+</section>
 
   </main>
 

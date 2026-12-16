@@ -1,4 +1,9 @@
 /* =====================================================
+   GOOGLE FONTS IMPORT
+===================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Lato:wght@400;700&display=swap');
+
+/* =====================================================
    ROOT VARIABLES
 ===================================================== */
 :root {
@@ -34,6 +39,34 @@
 
   --ease-smooth:      cubic-bezier(0.4, 0, 0.2, 1);
   --ease-spring:      cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ========================================================
+   REDUCE BUTTERFLIES (සමනලුන් 2 දෙනෙකුට පමණක් සීමා කිරීම)
+   ======================================================== */
+
+/* 3 වන සමනලයාගේ සිට ඉදිරියට සියලුම සමනලුන් සඟවයි (තිරයේ ඉතිරි වන්නේ 2ක් පමණි) */
+#butterflyContainer .butterfly:nth-child(n+20),
+.butterfly:nth-child(n+16) {
+    display: none !important;
+}
+
+/* ========================================================
+   "TO CELEBRATE OUR SPECIAL DAY"
+   - Clear, Elegant & Understandable Italic Curved Style
+   ======================================================== */
+.poruwa-event-intro,
+.card-celebrate-label {
+    font-family: 'Cormorant Garamond', Georgia, serif !important;
+    font-size: clamp(1.6rem, 4vw, 2.2rem) !important;
+    font-weight: 600 !important;
+    font-style: italic !important;             /* අලංකාර Curved / Italic පෙනුම */
+    text-transform: none !important;           /* අකුරු පැහැදිලිව කියවීමට */
+    letter-spacing: 0.5px !important;
+    line-height: 1.35 !important;
+    color: #8c6820 !important;                 /* Royal Gold Accent */
+    margin: 0 0 24px 0 !important;
+    text-align: center !important;
 }
 
 /* =====================================================
@@ -114,7 +147,7 @@ button {
 }
 
 /* =====================================================
-   INTRO VIDEO OVERLAY — defined ONCE
+   INTRO VIDEO OVERLAY
 ===================================================== */
 .intro-video-overlay {
   position: fixed;
@@ -321,15 +354,12 @@ button {
 }
 
 /* =====================================================
-   UTILITY: HIDDEN
+   UTILITY: HIDDEN & SECTION
 ===================================================== */
 .hidden {
   display: none !important;
 }
 
-/* =====================================================
-   UTILITY: SECTION
-===================================================== */
 .section {
   position: relative;
   width: 100%;
@@ -347,7 +377,7 @@ button {
 }
 
 /* =====================================================
-   UTILITY: GLASS CARD
+   UTILITY: GLASS CARD & GOLD RULE
 ===================================================== */
 .glass-card {
   background: var(--glass-bg);
@@ -358,9 +388,6 @@ button {
   border-radius: var(--radius-card);
 }
 
-/* =====================================================
-   UTILITY: GOLD RULE
-===================================================== */
 .gold-rule {
   width: 80px;
   height: 2px;
@@ -380,7 +407,7 @@ button {
 }
 
 .section-eyebrow {
-  font-family: var(--font-sans);
+  font-family: 'Cinzel', serif;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.3em;
@@ -390,11 +417,13 @@ button {
 }
 
 .section-title {
-  font-family: var(--font-script);
-  font-size: clamp(2.4rem, 8vw, 3.6rem);
-  font-weight: 400;
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
   color: var(--text-dark);
-  line-height: 1.1;
+  line-height: 1.2;
   text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
 }
 
@@ -408,7 +437,7 @@ button {
 }
 
 /* =====================================================
-   UTILITY: ORNAMENTS
+   UTILITY: ORNAMENTS & REVEAL
 ===================================================== */
 .ornament-line {
   display: inline-block;
@@ -427,9 +456,6 @@ button {
   flex-shrink: 0;
 }
 
-/* =====================================================
-   UTILITY: REVEAL ANIMATION
-===================================================== */
 .reveal {
   opacity: 0;
   transform: translateY(40px);
@@ -927,12 +953,16 @@ button {
   text-align: center;
 }
 
+/* "OUR SPECIAL DAY" / "TO CELEBRATE OUR SPECIAL DAY" */
 .poruwa-event-intro {
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: #5c4315;
   margin-bottom: 28px;
-  font-family: var(--font-script);
-  font-size: clamp(2rem, 5vw, 3.1rem);
-  line-height: 1.15;
-  color: var(--royal-blue);
 }
 
 .poruwa-event-main {
@@ -966,23 +996,24 @@ button {
   border-radius: 50%;
   color: var(--gold);
   background: rgba(201, 168, 76, 0.12);
-  font-size: 1.35rem;
+  font-size: 6.35rem;
 }
 
 .poruwa-event-label {
   display: block;
   margin-bottom: 4px;
-  color: var(--text-muted);
-  font-size: 0.72rem;
+  font-family: 'Cinzel', serif;
+  color: #9e7a36;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
 }
 
 .poruwa-event-item p {
   color: var(--royal-blue);
   font-family: var(--font-serif);
-  font-size: 1.35rem;
+  font-size: 2.35rem;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -1004,12 +1035,12 @@ button {
   background: rgba(201, 168, 76, 0.1);
   color: var(--text-muted);
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 6.05rem;
 }
 
 .poruwa-ceremony-time strong {
   color: var(--royal-blue);
-  font-size: 1.35rem;
+  font-size: 4.35rem;
 }
 
 /* =====================================================
@@ -1034,7 +1065,7 @@ button {
 }
 
 .countdown-value {
-  font-family: var(--font-serif);
+  font-family: 'Cinzel', serif;
   font-size: clamp(2rem, 7vw, 3rem);
   font-weight: 700;
   color: var(--royal-blue);
@@ -1119,8 +1150,8 @@ button {
 }
 
 .venue-detail-label {
-  font-family: var(--font-sans);
-  font-size: 0.68rem;
+  font-family: 'Cinzel', serif;
+  font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -1130,7 +1161,7 @@ button {
 
 .venue-detail-value {
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-weight: 600;
   color: var(--text-dark);
   line-height: 1.5;
@@ -1186,7 +1217,7 @@ button {
 .directions-btn:active { transform: scale(0.96); }
 
 /* =====================================================
-   SECTION 7 — THANK YOU — defined ONCE
+   SECTION 7 — THANK YOU
 ===================================================== */
 .thankyou-section {
   position: relative;
@@ -1366,18 +1397,9 @@ button {
    RESPONSIVE — Mobile max 430px
 ===================================================== */
 @media (max-width: 430px) {
-
   .venue-single   { max-width: 100%;   }
   .venue-img-wrap { border-radius: 18px; }
   .venue-img      { height: 230px;     }
-
-  .timeline-title-row { gap: 8px; }
-  .timeline-icon {
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    font-size: 1rem;
-  }
 
   .thankyou-section { padding: 20px 14px 28px; }
   .thankyou-card {
@@ -1412,7 +1434,6 @@ button {
    RESPONSIVE — Desktop min 768px
 ===================================================== */
 @media (min-width: 768px) {
-
   .invitation-card {
     padding: 60px 44px;
   }
@@ -1422,26 +1443,17 @@ button {
     flex-wrap: wrap;
     gap: 24px;
   }
-
-  .timeline::before {
-    left: 140px;
-  }
-
-  .timeline-item {
-    grid-template-columns: 110px 30px 1fr;
-    padding-left: 0;
-  }
-
-  .timeline-time { text-align: right; }
-  .timeline-dot  { position: static;  }
 }
 
 /* =====================================================
    RESPONSIVE — Poruwa mobile max 768px
 ===================================================== */
 @media (max-width: 768px) {
-
   .poruwa-card { padding: 30px 20px; }
+
+  .poruwa-event-intro {
+    font-size: 24px;
+  }
 
   .poruwa-event-main {
     grid-template-columns: 1fr;
@@ -1728,4 +1740,835 @@ button {
 .admin-links a {
   overflow-wrap: anywhere;
   color: var(--royal-blue);
+}
+
+/* සියලුම මල් පෙති හා මල් සැරසිලි සම්පූර්ණයෙන්ම සැඟවීම */
+#petalCanvas,
+.card-floral {
+  display: none !important;
+}
+
+/* =========================================================
+   LUXURY WEDDING CARD STYLES (Printed Card Replica)
+========================================================= */
+:root {
+  --font-couple: 'Great Vibes', cursive;
+  --font-heading: 'Cinzel', serif;
+  --font-body: 'Cormorant Garamond', Georgia, serif;
+  --card-gold: #826026;
+  --card-dark-gold: #5c4315;
+  --card-charcoal: #2d2824;
+}
+
+.wedding-card-container {
+  position: relative;
+  max-width: 580px;
+  margin: 30px auto;
+  padding: 50px 32px 45px 32px;
+  background: #ffffff;
+  background-image: radial-gradient(#faf7f2 15%, transparent 16%), radial-gradient(#faf7f2 15%, transparent 16%);
+  background-size: 60px 60px;
+  background-position: 0 0, 30px 30px;
+  border-radius: 4px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(130, 96, 38, 0.08);
+  text-align: center;
+  color: var(--card-charcoal);
+  border: 1px solid rgba(130, 96, 38, 0.2);
+  box-sizing: border-box;
+}
+
+/* Elegant Outer Border */
+.card-border-frame {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  border: 1px solid rgba(130, 96, 38, 0.35);
+  pointer-events: none;
+}
+
+/* Couple Names */
+.card-couple-wrap {
+  margin-bottom: 22px;
+}
+.card-couple-name {
+  font-family: var(--font-couple);
+  font-size: 52px;
+  font-weight: 400;
+  color: var(--card-gold);
+  line-height: 1.1;
+  margin: 0;
+  letter-spacing: 1px;
+}
+.card-ampersand {
+  font-family: var(--font-couple);
+  font-size: 32px;
+  color: var(--card-dark-gold);
+  display: block;
+  margin: 2px 0;
+}
+
+/* Section Topics */
+.card-section-label {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--card-gold);
+  letter-spacing: 2.5px;
+  margin-top: 12px;
+  margin-bottom: 6px;
+}
+.together-label {
+  margin: 14px 0 8px 0;
+}
+
+/* Parents Names */
+.card-parent-names {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--card-charcoal);
+  letter-spacing: 1px;
+  line-height: 1.45;
+  text-transform: uppercase;
+  max-width: 90%;
+  margin: 0 auto;
+}
+
+/* Request Presence */
+.card-request-label {
+  font-family: var(--font-heading);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--card-gold);
+  letter-spacing: 2px;
+  margin: 28px 0 12px 0;
+}
+
+/* Guest Name & Pax Box */
+.card-guest-box {
+  margin: 10px auto 20px auto;
+  padding: 12px 18px;
+  border-bottom: 1px dashed rgba(130, 96, 38, 0.45);
+  max-width: 92%;
+}
+.card-guest-name {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--card-dark-gold);
+  letter-spacing: 0.5px;
+}
+.card-guest-phrase {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-style: italic;
+  color: var(--card-gold);
+  margin-top: 4px;
+}
+
+/* Celebrate Notice ("Our Special Day" / "To Celebrate...") - SAME AS PORUWA CEREMONY */
+.card-celebrate-label {
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--card-gold);
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+
+/* Date Section */
+.card-date-wrapper {
+  margin: 15px auto;
+  max-width: 320px;
+}
+.card-date-day {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--card-gold);
+  margin-bottom: 6px;
+}
+.card-date-grid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border-top: 1px solid rgba(130, 96, 38, 0.4);
+  border-bottom: 1px solid rgba(130, 96, 38, 0.4);
+  padding: 8px 0;
+}
+.date-month, .date-year {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--card-charcoal);
+}
+.date-day-num {
+  font-family: var(--font-heading);
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--card-gold);
+  line-height: 1;
+}
+.date-th {
+  font-size: 16px;
+  vertical-align: super;
+  font-weight: 500;
+}
+
+/* Time & Poruwa */
+.card-time-block {
+  margin: 20px 0;
+}
+.card-time-main {
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--card-charcoal);
+}
+.card-ceremony {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--card-gold);
+  margin-top: 3px;
+}
+
+/* Venue ("THE HOTEL" & "HOTEL SHINY, HIKKADUWA") - SAME AS PORUWA CEREMONY */
+.card-venue-block {
+  margin: 18px 0 25px 0;
+}
+.card-venue-at {
+  font-family: 'Cinzel', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--card-gold);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.card-hotel-name {
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: var(--card-dark-gold);
+  text-transform: uppercase;
+}
+.card-city-name {
+  font-family: 'Cinzel', serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--card-charcoal);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* Footer RSVP */
+.card-footer-grid {
+  margin-top: 28px;
+  text-align: left;
+  padding-left: 10px;
+}
+.rsvp-title {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--card-gold);
+  display: block;
+  margin-bottom: 2px;
+}
+.rsvp-phone {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--card-charcoal);
+  letter-spacing: 0.8px;
+  line-height: 1.4;
+}
+
+/* Mobile responsive for Wedding Card */
+@media (max-width: 600px) {
+  .wedding-card-container {
+    padding: 38px 20px 35px 20px;
+    margin: 15px 12px;
+  }
+  .card-couple-name {
+    font-size: 44px;
+  }
+  .card-parent-names {
+    font-size: 13.5px;
+  }
+  .date-day-num {
+    font-size: 32px;
+  }
+  .card-celebrate-label {
+    font-size: 24px;
+  }
+  .card-hotel-name {
+    font-size: 26px;
+  }
+  .card-city-name {
+    font-size: 18px;
+  }
+}
+
+/* =========================================================
+   PORUWA CEREMONY TIME & EVENT DETAILS
+========================================================= */
+.poruwa-event-section {
+  padding: 35px 20px;
+  background: transparent;
+}
+
+.poruwa-detail-card {
+  max-width: 580px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid rgba(158, 122, 54, 0.3);
+  border-radius: 6px;
+  padding: 35px 25px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+}
+
+.poruwa-gold-badge {
+  display: inline-block;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: #9e7a36;
+  background: rgba(158, 122, 54, 0.1);
+  padding: 5px 14px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+
+.poruwa-title {
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: #5c4315;
+  margin: 0 0 18px 0;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.poruwa-time-highlight {
+  background: #fbf9f5;
+  border-top: 1px solid rgba(158, 122, 54, 0.3);
+  border-bottom: 1px solid rgba(158, 122, 54, 0.3);
+  padding: 16px 10px;
+  margin: 15px 0 22px 0;
+}
+
+.poruwa-nakatha-label {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: #9e7a36;
+  margin-bottom: 4px;
+}
+
+.poruwa-exact-time {
+  font-family: 'Cinzel', serif;
+  font-size: 36px;
+  font-weight: 700;
+  color: #7a5818;
+  letter-spacing: 2px;
+}
+
+.poruwa-event-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: #2d2824;
+}
+
+/* =========================================================
+   THANK YOU: TRADITIONAL MAGUL PORUWA ARCHITECTURE
+========================================================= */
+.thankyou-poruwa-section {
+  padding: 60px 15px 50px 15px;
+  background: transparent;
+  display: flex;
+  justify-content: center;
+}
+
+.poruwa-mandapa-frame {
+  max-width: 620px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.poruwa-canopy-svg,
+.poruwa-base-svg {
+  width: 100%;
+  line-height: 0;
+  filter: drop-shadow(0 4px 8px rgba(158, 122, 54, 0.12));
+}
+
+.poruwa-pillars-wrap {
+  display: flex;
+  align-items: stretch;
+  background: #ffffff;
+  border-left: 2px solid #9e7a36;
+  border-right: 2px solid #9e7a36;
+  box-shadow: inset 0 0 40px rgba(247, 242, 231, 0.6);
+}
+
+.poruwa-pillar {
+  width: 28px;
+  flex-shrink: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    #9e7a36,
+    #9e7a36 3px,
+    #fcfaf6 3px,
+    #fcfaf6 16px
+  );
+  border-left: 1px solid rgba(158, 122, 54, 0.4);
+  border-right: 1px solid rgba(158, 122, 54, 0.4);
+}
+
+.poruwa-inner-content {
+  flex-grow: 1;
+  padding: 35px 22px;
+}
+
+.poruwa-subtext {
+  font-family: 'Cinzel', serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #9e7a36;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.poruwa-main-heading {
+  font-family: 'Cinzel', serif;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: #5c4315;
+  margin: 0 0 15px 0;
+}
+
+.poruwa-blessing-text {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 18px;
+  font-style: italic;
+  font-weight: 600;
+  color: #3b3530;
+  line-height: 1.55;
+  max-width: 440px;
+  margin: 0 auto 22px auto;
+}
+
+.poruwa-couple-signature {
+  font-family: 'Great Vibes', cursive;
+  font-size: 46px;
+  color: #8c6820;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+.poruwa-date-location {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  color: #705829;
+}
+
+/* Hide hearts and leaves */
+.heart, .hearts, .leaf, .leaves, .thankyou-heart, .floating-hearts {
+  display: none !important;
+}
+
+/* Mobile Responsiveness for Thank You */
+@media (max-width: 580px) {
+  .poruwa-main-heading {
+    font-size: 30px;
+  }
+  .poruwa-couple-signature {
+    font-size: 38px;
+  }
+  .poruwa-exact-time {
+    font-size: 28px;
+  }
+  .poruwa-blessing-text {
+    font-size: 16px;
+  }
+  .poruwa-pillar {
+    width: 16px;
+  }
+}
+
+/* =========================================================
+   PORUWA SECTION (3 Columns - Same Exact Structure)
+========================================================= */
+.poruwa-section {
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.poruwa-section .section-inner {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.poruwa-section .section-eyebrow {
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: #9e7a36;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.poruwa-section .section-title {
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #5c4315;
+  margin: 0 0 14px 0;
+  text-transform: uppercase;
+}
+
+.poruwa-section .gold-rule {
+  width: 70px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #b8860b, transparent);
+  margin: 0 auto 35px auto;
+}
+
+.poruwa-card.glass-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(184, 134, 11, 0.35);
+  border-radius: 8px;
+  padding: 40px 30px;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05), 
+              0 2px 10px rgba(184, 134, 11, 0.08);
+}
+
+/* "Our Special Day" / "To Celebrate Our Special Day" in Poruwa Card */
+.poruwa-event-intro {
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #5c4315;
+  text-transform: uppercase;
+  margin: 0 0 35px 0;
+}
+
+/* Row with 3 items & dividers */
+.poruwa-event-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.poruwa-event-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  flex: 1;
+}
+
+.poruwa-event-icon {
+  font-size: 22px;
+  color: #b8860b;
+  flex-shrink: 0;
+}
+
+.poruwa-event-label {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #9e7a36;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.poruwa-event-item p {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #2c2724;
+  margin: 0;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.poruwa-event-divider {
+  width: 1px;
+  height: 48px;
+  background: rgba(184, 134, 11, 0.3);
+  flex-shrink: 0;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .poruwa-event-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .poruwa-event-divider {
+    display: none;
+  }
+
+  .poruwa-event-item p {
+    font-size: 17px;
+    white-space: normal;
+  }
+}
+
+/* =========================================================
+   1. REMOVE INVITATION BUBBLES, SPARKLES & BORDERS
+========================================================= */
+
+/* තිරයේ පාවෙන සියලුම sparkles / bubbles / dots ඉවත් කිරීම */
+#sparkleCanvas,
+#confettiCanvas {
+  display: none !important;
+}
+
+/* Invitation Card එකේ background bubbles (dots pattern) සහ border ඉවත් කිරීම */
+.wedding-card-container,
+.invitation-card {
+  background-image: none !important;              /* තිත්/බුබුළු ඉවත් කරයි */
+  background-color: rgba(255, 255, 255, 0.96) !important; /* පිරිසිදු සුදු පැහැය */
+  border: 1px solid rgba(201, 168, 76, 0.3) !important; /* මෘදු සුඛෝපභෝගී border එකක් */
+  border-radius: 26px !important;                 /* රූපයේ පරිදි ලස්සන rounded corners */
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.06),
+              0 2px 12px rgba(201, 168, 76, 0.08) !important;
+}
+
+/* Card එක ඇතුළත තිබූ අමතර Border රේඛාව (Inner frame) සම්පූර්ණයෙන්ම ඉවත් කිරීම */
+.card-border-frame {
+  display: none !important;
+}
+
+/* =========================================================
+   2. THANK YOU SECTION - LUXURY ROUNDED CARD (MATCHING IMAGE)
+========================================================= */
+
+/* පැරණි Mandapa/Pillars/Home styles සම්පූර්ණයෙන්ම අක්‍රිය කිරීම */
+.poruwa-mandapa-frame,
+.poruwa-canopy-svg,
+.poruwa-base-svg,
+.poruwa-pillars-wrap,
+.poruwa-pillar {
+  display: none !important;
+}
+
+.thankyou-luxury-section {
+  padding: 60px 20px 80px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+}
+
+.thankyou-card-wrap {
+  width: 100%;
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.thankyou-luxury-card {
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 26px;
+  padding: 45px 30px;
+  text-align: center;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.06),
+              0 2px 12px rgba(201, 168, 76, 0.1);
+  border: 1px solid rgba(201, 168, 76, 0.35);
+}
+
+/* Card Ornaments (රන්වන් ඉරි හා මැද සලකුණ) */
+.card-ornament-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.card-ornament-row .ornament-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 168, 76, 0.5), transparent);
+}
+
+.card-ornament-row .ornament-gem {
+  color: #c9a84c;
+  font-size: 14px;
+}
+
+/* Headings */
+.ty-eyebrow {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #9e7a36;
+  margin-bottom: 6px;
+}
+
+.ty-main-title {
+  font-family: 'Cinzel', serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: #5c4315;
+  margin: 0 0 12px 0;
+  text-transform: uppercase;
+}
+
+.gold-rule-small {
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #c9a84c, transparent);
+  margin: 0 auto 20px auto;
+}
+
+/* Blessing message */
+.ty-blessing-text {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 18.9px;
+  font-style: italic;
+  font-weight: 600;
+  color: #3b3530;
+  line-height: 1.6;
+  max-width: 440px;
+  margin: 0 auto 22px auto;
+}
+
+/* Couple Signature */
+.ty-couple-signature {
+  font-family: 'Great Vibes', cursive;
+  font-size: 46px;
+  color: #8c6820;
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+
+.ty-date-venue {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: #705829;
+  text-transform: uppercase;
+}
+
+/* Contacts Layout */
+.ty-contacts-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.ty-contact-col {
+  flex: 1;
+}
+
+.ty-contact-label {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #9e7a36;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.ty-parent-names {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d2824;
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+
+.ty-phone-link {
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #826026;
+  text-decoration: none;
+  letter-spacing: 1px;
+  border-bottom: 1px dashed rgba(130, 96, 38, 0.4);
+}
+
+.ty-contact-divider {
+  width: 1px;
+  height: 55px;
+  background: rgba(201, 168, 76, 0.35);
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 600px) {
+  .thankyou-luxury-card {
+    padding: 35px 20px;
+    border-radius: 20px;
+  }
+  .ty-main-title {
+    font-size: 28px;
+  }
+  .ty-couple-signature {
+    font-size: 38px;
+  }
+  .ty-blessing-text {
+    font-size: 17.5px;
+  }
+  .ty-contacts-box {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .ty-contact-divider {
+    width: 80%;
+    height: 1px;
+    margin: 0 auto;
+  }
 }
