@@ -2769,3 +2769,40 @@ button {
   -webkit-transform: translateZ(0);
   object-fit: cover;
 }
+
+/* =========================================================
+   HERO CARD VIDEO - WIDE BANNER VIEW (REDUCE HEIGHT ONLY)
+========================================================= */
+
+/* 1. වීඩියෝව වටා ඇති Card එකේ උඩ සහ යට Padding අඩු කිරීම */
+.hero-characters-wrap {
+  width: 100% !important;
+  max-width: 380px !important; /* කාඩ් එකේ පළල සම්පූර්ණයෙන්ම තබා ගනී */
+  padding: 6px 12px !important; /* උඩ සහ යට padding 6px දක්වා අඩු කරයි */
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+/* 2. වීඩියෝවේ උස පමණක් අඩු කර පළල සම්පූර්ණයෙන්ම තබා ගැනීම */
+.hero-bg-video {
+  width: 100% !important;        /* පළල 100% ක්ම තබා ගනී (පළල අඩු නොවේ) */
+  height: 280px !important;       /* Desktop / සාමාන්‍ය තිර සඳහා උස (Height) */
+  max-height: 280px !important;
+  object-fit: cover !important;   /* වීඩියෝව ඇද නොවී (no stretch) උඩ/යට පමණක් crop වේ */
+  object-position: center !important; /* වීඩියෝවේ මැද කොටස හරියටම පෙන්වයි */
+  border-radius: 12px !important;
+  display: block !important;
+}
+
+/* 3. කුඩා Mobile Phone තිර සඳහා උස තවත් මෘදුව අඩු කිරීම */
+@media (max-width: 600px) {
+  .hero-characters-wrap {
+    max-width: 90vw !important;  /* Phone එකේ screen එකේ පළලින් 90% ක්ම පළල ගනී */
+    padding: 4px 8px !important; /* උඩ සහ යට ඉතා කුඩා padding එකක් */
+  }
+
+  .hero-bg-video {
+    height: 400px !important;     /* Mobile වලදී උස 130px දක්වා තවත් අඩු කරයි */
+    max-height: 400px !important;
+  }
+}
