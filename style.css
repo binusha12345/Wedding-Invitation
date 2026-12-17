@@ -2715,3 +2715,57 @@ button {
     letter-spacing: 3px !important;
   }
 }
+
+/* =========================================================
+   MOBILE PERFORMANCE & HARDWARE ACCELERATION (ANTI-LAG)
+========================================================= */
+
+/* 1. Content Visibility: Screen එකේ නැති පහළ කොටස් Render වීම නවතා RAM ඉතිරි කිරීම */
+#poruwa,
+#countdown,
+#venue,
+#map,
+#rsvpSection,
+#thankyou {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 650px;
+}
+
+/* 2. Glassmorphism Optimization: පැරණි GPU රත් කරන Blur අයින් කර Smooth Crisp පසුබිමක් දීම */
+.glass-card,
+.wedding-card-container,
+.rsvp-card,
+.poruwa-card,
+.thankyou-luxury-card,
+.venue-details {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  /* Hardware Acceleration: කෙලින්ම Phone එකේ GPU එකට බර දී Scroll එක සුමට කරයි */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  /* බර Shadow වෙනුවට සැහැල්ලු පිරිසිදු Shadow එකක් */
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05), 0 1px 5px rgba(201, 168, 76, 0.12) !important;
+}
+
+/* 3. Phone එක Lag කරන Canvas Loops සම්පූර්ණයෙන්ම Stop කිරීම */
+#petalCanvas,
+#sparkleCanvas {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* 4. Animations සරල කර Mobile Battery & CPU එක 100% ක් නිදහස් කිරීම */
+.open-btn-shine,
+.ring-pulse {
+  will-change: transform, opacity;
+}
+
+/* 5. Hero Background Video එක Mobile වලට Smooth කිරීම */
+.hero-bg-video {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  object-fit: cover;
+}

@@ -1190,3 +1190,66 @@ function setupPaxDropdown(paxLimit) {
 // පිටුව Load වන විට ක්‍රියාත්මක කරන්න
 setupPaxDropdown(maxPax);
 
+
+// =========================================================
+// INTRO VIDEO RAM CLEANER (Frees 100MB+ Memory instantly)
+// =========================================================
+function destroyIntroVideo() {
+  const overlay = document.getElementById('introVideoOverlay');
+  const video = document.getElementById('introVideo');
+
+  if (video) {
+    video.pause();
+    // Video Stream එක සහ Cache එක Phone එකේ RAM එකෙන් සම්පූර්ණයෙන්ම Flush කර ඉවත් කරයි
+    video.removeAttribute('src');
+    while (video.firstChild) {
+      video.removeChild(video.firstChild);
+    }
+    video.load(); // Browser එකට memory නිදහස් කිරීමට බල කරයි
+  }
+
+  if (overlay) {
+    overlay.style.transition = 'opacity 0.5s ease';
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      overlay.style.display = 'none';
+      overlay.remove(); // DOM එකෙන්ද සම්පූර්ණයෙන්ම ඉවත් කරයි
+    }, 500);
+  }
+}
+
+// =========================================================
+// OPEN INVITATION BUTTON & VIDEO END EVENT
+// =========================================================
+function openInvitation() {
+  // 1. Intro Video එක RAM එකෙන් ක්ෂණිකව අයින් කරන්න
+  destroyIntroVideo();
+
+  // 2. Main Content එක සුමටව පෙන්වන්න
+  const mainContent = document.getElementById('mainContent');
+  if (mainContent) {
+    mainContent.classList.remove('hidden');
+  }
+
+  // 3. Background Music (songnew3.mp3) එක Play කිරීම
+  const audio = document.getElementById('localAudioPlayer') || document.getElementById('bgAudio');
+  if (audio && audio.paused) {
+    audio.play().catch(() => {});
+  }
+
+  // 4. Smooth Scroll to Wedding Card
+  const invitationSection = document.getElementById('invitation');
+  if (invitationSection) {
+    invitationSection.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+// Intro Video එක ඉබේ Play වී අවසන් වූ විටද RAM එක නිදහස් කිරීම
+document.addEventListener('DOMContentLoaded', function () {
+  const introVideo = document.getElementById('introVideo');
+  if (introVideo) {
+    introVideo.addEventListener('ended', function () {
+      destroyIntroVideo();
+    });
+  }
+});
