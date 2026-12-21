@@ -8,6 +8,20 @@ function setNotice(message) {
   if (el) el.textContent = message;
 }
 
+// =========================================================
+// WHATSAPP INVITATION MESSAGE FORMATTER
+// =========================================================
+function formatWhatsAppInviteMessage(linkUrl) {
+  return `✨You Are Cordially Invited✨
+With joyful hearts, we invite you to share in our happiness at the wedding celebration of
+❤️ Vishwa  & Eshika ❤️
+📅 Date: Thursday, 28th January 2027
+Your presence and blessings mean the world to us. 💐
+Access Your Digital Invitation & RSVP:
+${linkUrl}
+Vishwa - 076 8467015`;
+}
+
 async function adminRequest(url, options = {}) {
   const token = sessionStorage.getItem(ADMIN_TOKEN_KEY);
   const response = await fetch(url, {
@@ -58,7 +72,7 @@ function renderDashboard(data) {
   if (table) {
     const thead = table.querySelector('thead');
     if (thead) {
-      thead.innerHTML = '<tr><th>Guest</th><th>Max</th><th>Status</th><th>Count</th><th>Message</th><th>Submitted</th><th>Link</th></tr>';
+      thead.innerHTML = '<tr><th>Guest</th><th>Max</th><th>Status</th><th>Count</th><th>Message</th><th>Submitted</th><th>Actions</th></tr>';
     }
   }
   tbody.replaceChildren();
@@ -102,13 +116,27 @@ function renderDashboard(data) {
     tdSub.textContent = subAt ? new Date(subAt).toLocaleString() : '-';
     tdSub.style.fontSize = '12px';
 
+    // Actions Column (Copy Link & Copy WhatsApp Invite)
     const tdLink = document.createElement('td');
+    tdLink.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+
+    const guestLink = g.url || g.link || g.invitationUrl || '';
+
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
     copyBtn.className = 'admin-retry';
-    copyBtn.textContent = 'Copy';
-    copyBtn.dataset.link = g.url || g.link || g.invitationUrl || '';
-    tdLink.append(copyBtn);
+    copyBtn.textContent = 'Link';
+    copyBtn.dataset.link = guestLink;
+    copyBtn.title = 'Copy Plain Link';
+
+    const waBtn = document.createElement('button');
+    waBtn.type = 'button';
+    waBtn.className = 'admin-retry';
+    waBtn.textContent = 'WhatsApp';
+    waBtn.dataset.wa = guestLink;
+    waBtn.title = 'Copy Formatted WhatsApp Message';
+
+    tdLink.append(copyBtn, waBtn);
 
     row.append(tdGuest, tdMax, tdStatus, tdCount, tdMsg, tdSub, tdLink);
     tbody.append(row);
@@ -141,13 +169,16 @@ async function showInvitationLinks() {
       const title = document.createElement('div');
       const gname = guest.guestName || guest.name || '-';
       title.innerHTML = `<strong>${gname}</strong> (Max: ${guest.maxAttendees || 1})`;
+
       const input = document.createElement('input');
       input.value = guest.url || guest.link || '';
       input.readOnly = true;
       input.style.cssText = 'width:100%;margin:6px 0;padding:6px;font-size:12px;';
       input.onclick = () => input.select();
+
       const btnRow = document.createElement('div');
       btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+
       const copyBtn = document.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'admin-retry';
@@ -156,30 +187,18 @@ async function showInvitationLinks() {
         await navigator.clipboard.writeText(input.value);
         setNotice('Link copied: ' + gname);
       };
+
       const waBtn = document.createElement('button');
       waBtn.type = 'button';
       waBtn.className = 'admin-retry';
       waBtn.textContent = 'Copy WhatsApp Invite';
       waBtn.onclick = async () => {
-        const msg = 
-`✨ *Wedding Invitation* ✨
-
-Dear *${gname}*,
-
-We joyfully invite you to celebrate our special day with us! 💍
-
-📅 *28th January 2027*
-👰🤵 *Vishwa and Eshika*
-
-Please tap below to view your personalized invitation & RSVP:
-👉 ${input.value}
-
-With love,
-*Vishwa and Eshika* 🤍`;
-
+        // ඔබ ඉල්ලූ නිශ්චිත WhatsApp Message Format එක
+        const msg = formatWhatsAppInviteMessage(input.value);
         await navigator.clipboard.writeText(msg);
-        setNotice('✨ Beautiful WhatsApp invitation copied for: ' + gname);
+        setNotice('✨ WhatsApp invitation message copied for: ' + gname);
       };
+
       btnRow.append(copyBtn, waBtn);
       wrap.append(title, input, btnRow);
       output.append(wrap);
@@ -288,15 +307,32 @@ $('adminLogout').addEventListener('click', () => {
   setNotice('Dashboard locked.');
 });
 
-// Copy invitation link from dashboard table
+// Copy plain link or formatted WhatsApp message from dashboard table
 $('adminRsvpRows').addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-link]');
-  if (!button || !button.dataset.link) return;
-  try {
-    await navigator.clipboard.writeText(button.dataset.link);
-    setNotice('Invitation link copied!');
-  } catch {
-    setNotice('Could not copy link. Please copy manually.');
+  const linkBtn = event.target.closest('[data-link]');
+  const waBtn = event.target.closest('[data-wa]');
+
+  // Plain Link Copy
+  if (linkBtn && linkBtn.dataset.link) {
+    try {
+      await navigator.clipboard.writeText(linkBtn.dataset.link);
+      setNotice('Invitation link copied!');
+    } catch {
+      setNotice('Could not copy link. Please copy manually.');
+    }
+    return;
+  }
+
+  // Formatted WhatsApp Message Copy
+  if (waBtn && waBtn.dataset.wa) {
+    try {
+      const formattedMsg = formatWhatsAppInviteMessage(waBtn.dataset.wa);
+      await navigator.clipboard.writeText(formattedMsg);
+      setNotice('✨ WhatsApp invitation message copied!');
+    } catch {
+      setNotice('Could not copy WhatsApp message. Please copy manually.');
+    }
+    return;
   }
 });
 
