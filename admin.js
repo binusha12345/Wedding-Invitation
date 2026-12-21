@@ -13,12 +13,16 @@ function setNotice(message) {
 // =========================================================
 function formatWhatsAppInviteMessage(linkUrl) {
   return `✨You Are Cordially Invited✨
+
 With joyful hearts, we invite you to share in our happiness at the wedding celebration of
-❤️ Vishwa  & Eshika ❤️
+
+❤️ Vishwa & Eshika ❤️
+
 📅 Date: Thursday, 28th January 2027
-Your presence and blessings mean the world to us. 💐
+
 Access Your Digital Invitation & RSVP:
 ${linkUrl}
+
 Vishwa - 076 8467015`;
 }
 
