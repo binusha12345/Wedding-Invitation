@@ -3,6 +3,106 @@
 const ADMIN_TOKEN_KEY = 'wedding-rsvp-admin-token';
 const $ = (id) => document.getElementById(id);
 
+const LATEST_NEW_IDS_KEY = 'wedding-rsvp-latest-new-ids';
+let generatedGuests = [];
+
+function getGuestLink(guest) {
+  return String(
+    guest.url || guest.link || guest.invitationUrl || ''
+  ).trim();
+}
+
+function getGuestId(guest) {
+  const id = guest.guestId || guest.id || guest.guest_id;
+  if (id) return String(id);
+
+  // Links API එක ID field එක නොඑවන්නේ නම් URL එකෙන් ID ලබාගන්න.
+  try {
+    return new URL(getGuestLink(guest), window.location.origin)
+      .searchParams.get('id') || '';
+  } catch {
+    return '';
+  }
+}
+
+function getInvitationName(guest) {
+  return String(
+    guest.invitationLabel ||
+    guest.invitation_label ||
+    guest.cardName ||
+    guest.card_name ||
+    guest.groupName ||
+    guest.group_name ||
+    guest.guestName ||
+    guest.name ||
+    guest.guest_name ||
+    '-'
+  ).trim();
+}
+
+function getLatestNewIds() {
+  try {
+    const ids = JSON.parse(sessionStorage.getItem(LATEST_NEW_IDS_KEY) || '[]');
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function getShownGuests() {
+  const search = ($('linkNameSearch')?.value || '').trim().toLowerCase();
+  const onlyNew = $('newLinksOnly')?.checked || false;
+  const newIds = getLatestNewIds();
+
+  return generatedGuests.filter((guest) => {
+    if (!getGuestLink(guest)) return false;
+    if (onlyNew && !newIds.has(getGuestId(guest))) return false;
+
+    const searchableNames = [
+      getInvitationName(guest),
+      guest.guestName,
+      guest.name,
+      guest.guest_name,
+    ].filter(Boolean).join(' ').toLowerCase();
+
+    return searchableNames.includes(search);
+  });
+}
+
+function getWhatsAppShareUrl(guest) {
+  // Phone number එක API එකෙන් ලැබේ නම් WhatsApp chat එක එම අංකයට යොමු වේ.
+  // නොලැබේ නම් admin විසින් WhatsApp contact එක තෝරාගත යුතුය.
+  const rawPhone =
+    guest.whatsappPhone ||
+    guest.whatsapp_phone ||
+    guest.phoneNumber ||
+    guest.phone ||
+    '';
+
+  let phone = String(rawPhone).replace(/\D/g, '');
+
+  // ශ්‍රී ලංකාවේ 07xxxxxxxx -> 947xxxxxxxx
+  if (/^0\d{9}$/.test(phone)) {
+    phone = '94' + phone.slice(1);
+  }
+
+  if (!/^[1-9]\d{7,14}$/.test(phone)) {
+    phone = '';
+  }
+
+  const message = formatWhatsAppInviteMessage(getGuestLink(guest));
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
+async function copyAdminText(text, successMessage) {
+  try {
+    await navigator.clipboard.writeText(text);
+    setNotice(successMessage);
+  } catch {
+    setNotice('Copy කිරීමට නොහැකි වුණා. Browser clipboard permission පරීක්ෂා කරන්න.');
+  }
+}
+
 function setNotice(message) {
   const el = $('adminNotice');
   if (el) el.textContent = message;
@@ -161,57 +261,111 @@ async function refreshDashboard() {
   }
 }
 
-async function showInvitationLinks() {
+function renderInvitationLinks() {
   const output = $('invitationLinks');
+  if (!output) return;
+
   output.replaceChildren();
+
+  const guests = getShownGuests();
+
+  if (!guests.length) {
+    const empty = document.createElement('p');
+    empty.textContent =
+      'ගැළපෙන invitation links නැත. Search එක වෙනස් කරන්න, නැතහොත් "Show only guests added in the latest import" ඉවත් කරන්න.';
+    output.append(empty);
+    return;
+  }
+
+  for (const guest of guests) {
+    const name = getInvitationName(guest);
+    const link = getGuestLink(guest);
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText =
+      'margin-bottom:12px;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;';
+
+    const title = document.createElement('strong');
+    title.textContent =
+      `${name} (Max: ${guest.maxAttendees ?? guest.max_attendees ?? 1})`;
+
+    const input = document.createElement('input');
+    input.value = link;
+    input.readOnly = true;
+    input.style.cssText =
+      'width:100%;box-sizing:border-box;margin:8px 0;padding:6px;font-size:12px;';
+    input.addEventListener('click', () => input.select());
+
+    const buttons = document.createElement('div');
+    buttons.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+
+    const copyLinkBtn = document.createElement('button');
+    copyLinkBtn.type = 'button';
+    copyLinkBtn.className = 'admin-retry';
+    copyLinkBtn.textContent = 'Copy Link';
+    copyLinkBtn.addEventListener('click', () => {
+      copyAdminText(link, `Link copied: ${name}`);
+    });
+
+    const copyMessageBtn = document.createElement('button');
+    copyMessageBtn.type = 'button';
+    copyMessageBtn.className = 'admin-retry';
+    copyMessageBtn.textContent = 'Copy WhatsApp Invite';
+    copyMessageBtn.addEventListener('click', () => {
+      copyAdminText(
+        formatWhatsAppInviteMessage(link),
+        `WhatsApp message copied: ${name}`
+      );
+    });
+
+    const copyWhatsAppLinkBtn = document.createElement('button');
+    copyWhatsAppLinkBtn.type = 'button';
+    copyWhatsAppLinkBtn.className = 'admin-retry';
+    copyWhatsAppLinkBtn.textContent = 'Copy WhatsApp Link';
+    copyWhatsAppLinkBtn.addEventListener('click', () => {
+      copyAdminText(
+        getWhatsAppShareUrl(guest),
+        `WhatsApp share link copied: ${name}`
+      );
+    });
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'admin-retry';
+    shareBtn.textContent = 'Open WhatsApp';
+    shareBtn.addEventListener('click', () => {
+      window.open(
+        getWhatsAppShareUrl(guest),
+        '_blank',
+        'noopener,noreferrer'
+      );
+    });
+
+    buttons.append(
+      copyLinkBtn,
+      copyMessageBtn,
+      copyWhatsAppLinkBtn,
+      shareBtn
+    );
+
+    wrap.append(title, input, buttons);
+    output.append(wrap);
+  }
+}
+
+async function showInvitationLinks() {
   try {
     const result = await adminRequest('/api/admin?action=links');
-    const links = result.links || result.guests || [];
-    for (const guest of links) {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'margin-bottom:12px;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;';
-      const title = document.createElement('div');
-      const gname = guest.guestName || guest.name || '-';
-      title.innerHTML = `<strong>${gname}</strong> (Max: ${guest.maxAttendees || 1})`;
-
-      const input = document.createElement('input');
-      input.value = guest.url || guest.link || '';
-      input.readOnly = true;
-      input.style.cssText = 'width:100%;margin:6px 0;padding:6px;font-size:12px;';
-      input.onclick = () => input.select();
-
-      const btnRow = document.createElement('div');
-      btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
-
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.className = 'admin-retry';
-      copyBtn.textContent = 'Copy Link';
-      copyBtn.onclick = async () => {
-        await navigator.clipboard.writeText(input.value);
-        setNotice('Link copied: ' + gname);
-      };
-
-      const waBtn = document.createElement('button');
-      waBtn.type = 'button';
-      waBtn.className = 'admin-retry';
-      waBtn.textContent = 'Copy WhatsApp Invite';
-      waBtn.onclick = async () => {
-        // ඔබ ඉල්ලූ නිශ්චිත WhatsApp Message Format එක
-        const msg = formatWhatsAppInviteMessage(input.value);
-        await navigator.clipboard.writeText(msg);
-        setNotice('✨ WhatsApp invitation message copied for: ' + gname);
-      };
-
-      btnRow.append(copyBtn, waBtn);
-      wrap.append(title, input, btnRow);
-      output.append(wrap);
-    }
-    setNotice(`Generated ${links.length} personalized invitation links. Share each privately.`);
+    generatedGuests = result.links || result.guests || [];
+    renderInvitationLinks();
+    setNotice(`${getShownGuests().length} invitation links පෙන්වයි.`);
   } catch (error) {
     setNotice(error.message);
   }
 }
+
+$('linkNameSearch')?.addEventListener('input', renderInvitationLinks);
+$('newLinksOnly')?.addEventListener('change', renderInvitationLinks);
 
 function parsePastedSheet(text) {
   const rows = [];
@@ -274,17 +428,53 @@ $('adminImportGuests').addEventListener('click', async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
   setNotice('Checking Sheet2 rows...');
+
   try {
     const rows = parsePastedSheet($('guestSheetPaste').value);
+
+    // Import කිරීමට පෙර තිබූ guest IDs.
+    const before = await adminRequest('/api/admin');
+    const beforeGuests = before.guests || before.links || [];
+    const previousIds = new Set(
+      beforeGuests.map(getGuestId).filter(Boolean)
+    );
+
+    // ඔබගේ පවතින import API එක.
     const result = await adminRequest('/api/admin', {
       method: 'POST',
       body: JSON.stringify({ action: 'import-online', rows }),
     });
-    const imp = result.imported ?? result.importedCount ?? 0;
-    const upd = result.updated ?? result.updatedCount ?? 0;
-    const skp = result.skipped ?? 0;
-    setNotice(`Imported ${imp} new online guests; updated ${upd}; skipped ${skp} non-online rows. Generate invitation links when ready.`);
+
+    // Import වූ පසු අලුත් වූ guest IDs සොයාගන්න.
+    const after = await adminRequest('/api/admin');
+    const afterGuests = after.guests || after.links || [];
+
+    const newIds = [...new Set(
+      afterGuests
+        .map(getGuestId)
+        .filter((id) => id && !previousIds.has(id))
+    )];
+
+    sessionStorage.setItem(
+      LATEST_NEW_IDS_KEY,
+      JSON.stringify(newIds)
+    );
+
+    if ($('newLinksOnly')) {
+      $('newLinksOnly').checked = true;
+    }
+
+    const imported = result.imported ?? result.importedCount ?? 0;
+    const updated = result.updated ?? result.updatedCount ?? 0;
+    const skipped = result.skipped ?? 0;
+
     await refreshDashboard();
+    await showInvitationLinks();
+
+    setNotice(
+      `New: ${imported}; Updated: ${updated}; Skipped: ${skipped}. ` +
+      `Latest import එකේ අලුත් links ${newIds.length} ක් පෙන්වයි.`
+    );
   } catch (error) {
     setNotice(error.message);
   } finally {
@@ -345,3 +535,51 @@ if (savedToken) {
   $('adminToken').value = savedToken;
   refreshDashboard();
 }
+
+
+$('exportInviteCsv')?.addEventListener('click', () => {
+  const guests = getShownGuests();
+
+  if (!guests.length) {
+    setNotice('Export කිරීමට links නැත.');
+    return;
+  }
+
+  function csvCell(value) {
+    let text = String(value ?? '').replace(/\r?\n/g, ' ');
+
+    // Spreadsheet formula injection වැළැක්වීම.
+    if (/^\s*[=+\-@]/.test(text)) {
+      text = "'" + text;
+    }
+
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  const rows = [
+    ['Invitation Name', 'Normal Invitation Link', 'WhatsApp Share Link'],
+    ...guests.map((guest) => [
+      getInvitationName(guest),
+      getGuestLink(guest),
+      getWhatsAppShareUrl(guest),
+    ]),
+  ];
+
+  const csv = '\uFEFF' +
+    rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+
+  const blob = new Blob([csv], {
+    type: 'text/csv;charset=utf-8',
+  });
+
+  const downloadUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = downloadUrl;
+  anchor.download = 'wedding-invitation-links.csv';
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+
+  setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+  setNotice(`${guests.length} links CSV එකට download වුණා.`);
+});

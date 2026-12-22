@@ -59,6 +59,24 @@
         <button id="adminImportGuests" class="admin-button" type="button">Import online guests</button>
       </section>
 
+      <div class="admin-link-tools">
+  <input
+    id="linkNameSearch"
+    type="search"
+    placeholder="Search invitation name..."
+    aria-label="Search invitation name"
+  />
+
+  <label>
+    <input id="newLinksOnly" type="checkbox" checked />
+    Show only guests added in the latest import
+  </label>
+
+  <button id="exportInviteCsv" type="button">
+    Download shown links (CSV)
+  </button>
+</div>
+
       <div id="adminSummary" class="admin-summary"></div>
       <div id="invitationLinks" class="admin-links" aria-live="polite"></div>
 
