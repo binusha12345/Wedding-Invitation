@@ -1,116 +1,61 @@
 'use strict';
 
 const ADMIN_TOKEN_KEY = 'wedding-rsvp-admin-token';
+const SITE_URL = 'https://vishwaishika.netlify.app/';
 const $ = (id) => document.getElementById(id);
 
-const LATEST_NEW_IDS_KEY = 'wedding-rsvp-latest-new-ids';
-let generatedGuests = [];
-
-function getGuestLink(guest) {
-  return String(
-    guest.url || guest.link || guest.invitationUrl || ''
-  ).trim();
-}
-
-function getGuestId(guest) {
-  const id = guest.guestId || guest.id || guest.guest_id;
-  if (id) return String(id);
-
-  // Links API එක ID field එක නොඑවන්නේ නම් URL එකෙන් ID ලබාගන්න.
-  try {
-    return new URL(getGuestLink(guest), window.location.origin)
-      .searchParams.get('id') || '';
-  } catch {
-    return '';
-  }
-}
-
-function getInvitationName(guest) {
-  return String(
-    guest.invitationLabel ||
-    guest.invitation_label ||
-    guest.cardName ||
-    guest.card_name ||
-    guest.groupName ||
-    guest.group_name ||
-    guest.guestName ||
-    guest.name ||
-    guest.guest_name ||
-    '-'
-  ).trim();
-}
-
-function getLatestNewIds() {
-  try {
-    const ids = JSON.parse(sessionStorage.getItem(LATEST_NEW_IDS_KEY) || '[]');
-    return new Set(Array.isArray(ids) ? ids : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function getShownGuests() {
-  const search = ($('linkNameSearch')?.value || '').trim().toLowerCase();
-  const onlyNew = $('newLinksOnly')?.checked || false;
-  const newIds = getLatestNewIds();
-
-  return generatedGuests.filter((guest) => {
-    if (!getGuestLink(guest)) return false;
-    if (onlyNew && !newIds.has(getGuestId(guest))) return false;
-
-    const searchableNames = [
-      getInvitationName(guest),
-      guest.guestName,
-      guest.name,
-      guest.guest_name,
-    ].filter(Boolean).join(' ').toLowerCase();
-
-    return searchableNames.includes(search);
-  });
-}
-
-function getWhatsAppShareUrl(guest) {
-  // Phone number එක API එකෙන් ලැබේ නම් WhatsApp chat එක එම අංකයට යොමු වේ.
-  // නොලැබේ නම් admin විසින් WhatsApp contact එක තෝරාගත යුතුය.
-  const rawPhone =
-    guest.whatsappPhone ||
-    guest.whatsapp_phone ||
-    guest.phoneNumber ||
-    guest.phone ||
-    '';
-
-  let phone = String(rawPhone).replace(/\D/g, '');
-
-  // ශ්‍රී ලංකාවේ 07xxxxxxxx -> 947xxxxxxxx
-  if (/^0\d{9}$/.test(phone)) {
-    phone = '94' + phone.slice(1);
-  }
-
-  if (!/^[1-9]\d{7,14}$/.test(phone)) {
-    phone = '';
-  }
-
-  const message = formatWhatsAppInviteMessage(getGuestLink(guest));
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-}
-
-async function copyAdminText(text, successMessage) {
-  try {
-    await navigator.clipboard.writeText(text);
-    setNotice(successMessage);
-  } catch {
-    setNotice('Copy කිරීමට නොහැකි වුණා. Browser clipboard permission පරීක්ෂා කරන්න.');
-  }
-}
+/* Pool = API එකේ තියෙන සියලුම links
+   ACTIVE = අන්තිම import එකේ online ගණනටම සමාන, පේළි අනුපිළිවෙළටම තියෙන set එක */
+let ALL_LINKS = [];
+let ACTIVE_LINKS = [];
+let NEW_PREVIEW = [];
+let LAST_IMPORT = null;
+let EXPECTED = 0;
+let SCOPE = 'imported';          // 'imported' | 'all'
+let TOOLBAR_READY = false;
 
 function setNotice(message) {
   const el = $('adminNotice');
   if (el) el.textContent = message;
 }
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// =========================================================
-// WHATSAPP INVITATION MESSAGE FORMATTER
-// =========================================================
+/* =========================================================
+   HELPERS
+========================================================= */
+function normalizeName(v) {
+  return String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function normalizePhone(raw) {
+  const digits = String(raw ?? '').replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0') && digits.length === 10) return '94' + digits.slice(1);
+  return digits;
+}
+function linkFromRow(r) {
+  if (r.url || r.link || r.invitationUrl) return r.url || r.link || r.invitationUrl;
+  const id = r.guestId || r.id || r.guest_id || r.idValue || '';
+  const token = r.token || r.guestToken || r.guest_token || '';
+  if (id && token) {
+    return `${SITE_URL}?id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`;
+  }
+  return '';
+}
+function getGuestId(g)   { return g.guestId || g.id || g.guest_id || ''; }
+function getGuestName(g) { return g.guestName || g.name || g.guest_name || g.invitationLabel || g.cardName || '-'; }
+function getGuestLink(g) { return g.url || g.link || g.invitationUrl || linkFromRow(g); }
+function getGuestMax(g)  { return g.maxAttendees ?? g.max_attendees ?? g['no.pax'] ?? g.pax ?? 1; }
+function getGuestPhone(g) {
+  return normalizePhone(g._phone || g.phone || g.guestPhone || g.guest_phone ||
+                        g.whatsapp || g.mobile || g.contact || '');
+}
+function getInvitationLabel(g) {
+  return g.invitationLabel || g.cardName || g.groupName || g.group_name || getGuestName(g);
+}
+
+/* =========================================================
+   ඔබ සම්මත කරපු WELL-SPACED WHATSAPP MESSAGE
+========================================================= */
 function formatWhatsAppInviteMessage(linkUrl) {
   return `✨You Are Cordially Invited✨
 
@@ -119,6 +64,7 @@ With joyful hearts, we invite you to share in our happiness at the wedding celeb
 ❤️ Vishwa & Eshika ❤️
 
 📅 Date: Thursday, 28th January 2027
+Your presence and blessings mean the world to us. 💐
 
 Access Your Digital Invitation & RSVP:
 ${linkUrl}
@@ -126,6 +72,91 @@ ${linkUrl}
 Vishwa - 076 8467015`;
 }
 
+// සාමාන්‍ය link එකම WhatsApp-ready wa.me link එකක් බවට පත් කරයි
+function buildWhatsAppShareUrl(linkUrl, phone = '') {
+  return `https://wa.me/${phone || ''}?text=${encodeURIComponent(formatWhatsAppInviteMessage(linkUrl))}`;
+}
+function getWhatsAppShareUrl(g) {
+  return buildWhatsAppShareUrl(g._link || getGuestLink(g), getGuestPhone(g));
+}
+
+/* =========================================================
+   BULK TEXT
+========================================================= */
+function formatBulkMessages(list) {
+  if (!list.length) return '';
+  return list
+    .map((g, i) => `${i + 1}. ${g._name}\n\n${formatWhatsAppInviteMessage(g._link)}`)
+    .join('\n\n────────────────\n\n');
+}
+function formatBulkWaLinks(list) {
+  return list.map((g, i) => `${i + 1}. ${g._name} → ${getWhatsAppShareUrl(g)}`).join('\n\n');
+}
+function formatBulkPlainLinks(list) {
+  return list.map((g, i) => `${i + 1}. ${g._name} → ${g._link}`).join('\n');
+}
+
+async function copyText(text, okMsg) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0;';
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setNotice(okMsg);
+  } catch {
+    setNotice('Could not copy. Please copy manually.');
+  }
+}
+
+function makeBtn(text, onClick, title = '', id = '') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'admin-retry';
+  b.textContent = text;
+  if (id) b.id = id;
+  if (title) b.title = title;
+  if (onClick) b.onclick = onClick;
+  return b;
+}
+function datasetBtn(text, data, title = '') {
+  const b = makeBtn(text, null, title);
+  Object.entries(data).forEach(([k, v]) => { b.dataset[k] = String(v ?? ''); });
+  return b;
+}
+function openShare(g) {
+  window.open(getWhatsAppShareUrl(g), '_blank', 'noopener,noreferrer');
+}
+
+/* ★ ONE-CLICK: සියලු links එක WhatsApp compose එකකට ★ */
+function shareAllToWhatsApp() {
+  const list = scopeLinks();
+  if (!list.length) { setNotice('No links to share yet.'); return; }
+
+  const text = formatBulkMessages(list);
+  const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+
+  // wa.me URL එක දිග වැඩි වුණොත් (ගොඩක් guests) → Copy + WhatsApp open (එක click එකමයි)
+  if (url.length > 6000) {
+    copyText(text, 'සියලු පණිවිඩ Copy උණා ✓');
+    window.open('https://wa.me/', '_blank', 'noopener,noreferrer');
+    setNotice(`✅ ${list.length} පණිවිඩ Copy කරලා WhatsApp open කළා — එතන Paste කරන්න.`);
+    return;
+  }
+
+  window.open(url, '_blank', 'noopener,noreferrer');
+  setNotice(`✅ ${list.length} / ${EXPECTED || list.length} links එක click එකකින් WhatsApp එකට ගියා.`);
+}
+
+/* =========================================================
+   API
+========================================================= */
 async function adminRequest(url, options = {}) {
   const token = sessionStorage.getItem(ADMIN_TOKEN_KEY);
   const response = await fetch(url, {
@@ -140,9 +171,7 @@ async function adminRequest(url, options = {}) {
     cache: 'no-store',
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(result.message || 'The dashboard request failed.');
-  }
+  if (!response.ok) throw new Error(result.message || 'The dashboard request failed.');
   return result;
 }
 
@@ -175,29 +204,28 @@ function renderDashboard(data) {
   const table = tbody ? tbody.closest('table') : null;
   if (table) {
     const thead = table.querySelector('thead');
-    if (thead) {
-      thead.innerHTML = '<tr><th>Guest</th><th>Max</th><th>Status</th><th>Count</th><th>Message</th><th>Submitted</th><th>Actions</th></tr>';
-    }
+    if (thead) thead.innerHTML = '<tr><th>Guest</th><th>Max</th><th>Status</th><th>Count</th><th>Message</th><th>Submitted</th><th>Actions</th></tr>';
   }
   tbody.replaceChildren();
 
   for (const g of guests) {
     const row = document.createElement('tr');
+    const dispName = g.guestName || g.name || '-';
+    const gid = getGuestId(g);
+    const grp = g.groupName || g.group_name || '';
+    row.dataset.name = normalizeName(dispName + ' ' + grp + ' ' + gid);
 
     const tdGuest = document.createElement('td');
     const strong = document.createElement('strong');
-    strong.textContent = g.guestName || g.name || g.guest_name || '-';
+    strong.textContent = dispName;
     tdGuest.append(strong);
     const sub = document.createElement('div');
     sub.style.cssText = 'font-size:11px;opacity:.65;';
-    const gid = g.guestId || g.id || g.guest_id || '';
-    const grp = g.groupName || g.group_name || '';
-    const dispName = g.guestName || g.name || '';
     sub.textContent = gid + (grp && grp !== dispName ? ' • ' + grp : '');
     tdGuest.append(sub);
 
     const tdMax = document.createElement('td');
-    tdMax.textContent = String(g.maxAttendees ?? g.max_attendees ?? 1);
+    tdMax.textContent = String(getGuestMax(g));
 
     const tdStatus = document.createElement('td');
     const badge = document.createElement('span');
@@ -220,39 +248,29 @@ function renderDashboard(data) {
     tdSub.textContent = subAt ? new Date(subAt).toLocaleString() : '-';
     tdSub.style.fontSize = '12px';
 
-    // Actions Column (Copy Link & Copy WhatsApp Invite)
     const tdLink = document.createElement('td');
     tdLink.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
-
-    const guestLink = g.url || g.link || g.invitationUrl || '';
-
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'admin-retry';
-    copyBtn.textContent = 'Link';
-    copyBtn.dataset.link = guestLink;
-    copyBtn.title = 'Copy Plain Link';
-
-    const waBtn = document.createElement('button');
-    waBtn.type = 'button';
-    waBtn.className = 'admin-retry';
-    waBtn.textContent = 'WhatsApp';
-    waBtn.dataset.wa = guestLink;
-    waBtn.title = 'Copy Formatted WhatsApp Message';
-
-    tdLink.append(copyBtn, waBtn);
-
+    const guestLink = getGuestLink(g);
+    tdLink.append(datasetBtn('Link', { link: guestLink }, 'Copy plain link'));
+    if (guestLink) {
+      const phone = getGuestPhone(g);
+      tdLink.append(
+        datasetBtn('WhatsApp', { wa: guestLink }, 'Copy formatted message'),
+        datasetBtn('WA Link', { walink: guestLink, phone }, 'Copy wa.me link'),
+        datasetBtn('Share', { share: guestLink, phone }, 'Open WhatsApp')
+      );
+    }
     row.append(tdGuest, tdMax, tdStatus, tdCount, tdMsg, tdSub, tdLink);
     tbody.append(row);
   }
   $('adminDashboard').classList.remove('hidden');
+  applySearch();
 }
 
 async function refreshDashboard() {
   try {
     const data = await adminRequest('/api/admin');
     renderDashboard(data);
-    setNotice('Dashboard updated.');
   } catch (error) {
     setNotice(error.message);
     if (String(error.message).toLowerCase().includes('unauthor')) {
@@ -261,157 +279,323 @@ async function refreshDashboard() {
   }
 }
 
-function renderInvitationLinks() {
+/* =========================================================
+   LINKS NORMALISE + EXACT-COUNT MATCHING (Sheet order එකේම)
+========================================================= */
+function normaliseLinks(list) {
+  return (list || []).map((g) => ({
+    ...g,
+    _id: getGuestId(g),
+    _name: getGuestName(g),
+    _label: getInvitationLabel(g),
+    _link: getGuestLink(g),
+    _max: getGuestMax(g),
+    _phone: getGuestPhone(g),
+    _row: g.sourceRow || g._row || '',
+    _key: normalizeName(getGuestName(g)),
+    _labelKey: normalizeName(getInvitationLabel(g)),
+    _idKey: normalizeName(getGuestId(g)),
+  }));
+}
+
+async function loadAllLinks() {
+  const result = await adminRequest('/api/admin?action=links');
+  ALL_LINKS = normaliseLinks(result.links || result.guests || []);
+  return ALL_LINKS;
+}
+
+function matchRowsToLinks(rows, pool, limit) {
+  const used = new Set();
+  const out = [];
+  for (const r of rows) {
+    if (out.length >= limit) break;
+    const keys = [r.id, r.sourceName, r.invitationLabel].map(normalizeName).filter(Boolean);
+    const free = (g) => !used.has(g._id || g._link);
+
+    // 1) exact match මුලින්
+    let hit = pool.find(g => free(g) && keys.some(k =>
+      g._key === k || g._labelKey === k || g._idKey === k));
+    // 2) ඊට පස්සේ partial (උදා: "Kasun" → "Kasun Perera")
+    if (!hit) hit = pool.find(g => free(g) && keys.some(k =>
+      k.length > 2 && (g._key.includes(k) || g._labelKey.includes(k))));
+
+    if (hit) {
+      used.add(hit._id || hit._link);
+      out.push({
+        ...hit,
+        _row: r.sourceRow,
+        _sheetName: r.sourceName || hit._name,
+        _phone: hit._phone || normalizePhone(r.phone),
+      });
+    }
+  }
+  return out;
+}
+
+async function resolveImportedLinks(rows, result, expected) {
+  // 1) Backend එක මේ import එකේම links/rows ආපසු දුන්නොත් → ඒකම ගන්නවා
+  const direct = result.links || result.importedRows || result.rows || result.guests;
+  if (Array.isArray(direct) && direct.length) {
+    return normaliseLinks(direct).slice(0, expected).map((g, i) => ({
+      ...g,
+      _row: rows[i] ? rows[i].sourceRow : g._row,
+      _sheetName: rows[i] ? rows[i].sourceName : g._name,
+    }));
+  }
+
+  // 2) නැත්නම් links API එක අරගෙන Sheet පිළිවෙළට match (token පරක්කු වුණොත් 3× retry)
+  let pool = [];
+  let matched = [];
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    pool = await loadAllLinks();
+    matched = matchRowsToLinks(rows, pool, expected);
+    if (matched.length >= expected) return matched.slice(0, expected);
+    await delay(300);
+  }
+  return matched; // අඩු නම් අපි පැහැදිලිව ⚠️ පෙන්වනවා
+}
+
+/* =========================================================
+   SEARCH + SCOPE
+========================================================= */
+function scopeLinks() {
+  return SCOPE === 'imported' ? ACTIVE_LINKS : ALL_LINKS;
+}
+function currentFiltered() {
+  const el = $('linkSearch');
+  const q = normalizeName(el ? el.value : '');
+  const base = scopeLinks();
+  if (!q) return base;
+  return base.filter(g =>
+    g._key.includes(q) || g._labelKey.includes(q) || g._idKey.includes(q));
+}
+
+function applySearch() {
+  const list = currentFiltered();
+  renderLinksList(list);
+
+  const q = normalizeName(($('linkSearch') || {}).value || '');
+  const count = $('linkSearchCount');
+  if (count) count.textContent = `${list.length} / ${scopeLinks().length} links` +
+    (SCOPE === 'imported' && EXPECTED ? `  •  Import = ${EXPECTED}` : '');
+
+  const scopeBtn = $('scopeBtn');
+  if (scopeBtn) {
+    scopeBtn.textContent = SCOPE === 'imported'
+      ? `🔁 Scope: Imported (${ACTIVE_LINKS.length})`
+      : `🔁 Scope: All (${ALL_LINKS.length})`;
+  }
+
+  document.querySelectorAll('#adminRsvpRows tr').forEach((tr) => {
+    tr.style.display = (!q || (tr.dataset.name || '').includes(q)) ? '' : 'none';
+  });
+}
+
+/* =========================================================
+   TOOLBAR / LIST / PREVIEW
+========================================================= */
+function renderLinksToolbar() {
+  const bar = $('linksToolbar');
+  const bulk = $('bulkButtons');
+  if (!bar || !bulk) return;
+  bar.classList.remove('hidden');
+  if (TOOLBAR_READY) return;
+  TOOLBAR_READY = true;
+
+  bulk.append(
+    makeBtn('🚀 Share ALL to WhatsApp (1-click)', shareAllToWhatsApp,
+      'එක compose එකක සියලු පණිවිඩ + එක එක්කෙනාගේම link'),
+    makeBtn('📋 Copy ALL WhatsApp Messages',
+      () => copyText(formatBulkMessages(scopeLinks()), 'සියලු පණිවිඩ Copy උණා ✓')),
+    makeBtn('🔗 Copy ALL WA Links',
+      () => copyText(formatBulkWaLinks(scopeLinks()), 'සියලු wa.me links Copy උණා ✓')),
+    makeBtn('🔗 Copy ALL Plain Links',
+      () => copyText(formatBulkPlainLinks(scopeLinks()), 'සියලු සාමාන්‍ය links Copy උණා ✓')),
+    makeBtn('🔄 Sync Count', syncImportedCount, 'ගණන නැවත import ගණනටම ගේන්න'),
+    makeBtn('', () => {
+      SCOPE = SCOPE === 'imported' ? 'all' : 'imported';
+      applySearch();
+    }, 'Imported ↔ All guests', 'scopeBtn')
+  );
+}
+
+function renderLinksList(list) {
   const output = $('invitationLinks');
   if (!output) return;
-
   output.replaceChildren();
 
-  const guests = getShownGuests();
-
-  if (!guests.length) {
-    const empty = document.createElement('p');
-    empty.textContent =
-      'ගැළපෙන invitation links නැත. Search එක වෙනස් කරන්න, නැතහොත් "Show only guests added in the latest import" ඉවත් කරන්න.';
-    output.append(empty);
+  if (!list.length) {
+    const p = document.createElement('p');
+    p.textContent = scopeLinks().length ? 'No guest matches this search.' : 'No links generated yet.';
+    p.style.cssText = 'font-size:13px;opacity:.7;';
+    output.append(p);
     return;
   }
 
-  for (const guest of guests) {
-    const name = getInvitationName(guest);
-    const link = getGuestLink(guest);
-
+  for (const guest of list) {
     const wrap = document.createElement('div');
-    wrap.style.cssText =
-      'margin-bottom:12px;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;';
+    wrap.style.cssText = 'margin-bottom:12px;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;';
 
-    const title = document.createElement('strong');
-    title.textContent =
-      `${name} (Max: ${guest.maxAttendees ?? guest.max_attendees ?? 1})`;
+    const title = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = guest._name;
+    title.append(strong, document.createTextNode(` (Max: ${guest._max}) • ${guest._label}`));
 
     const input = document.createElement('input');
-    input.value = link;
+    input.value = guest._link;
     input.readOnly = true;
-    input.style.cssText =
-      'width:100%;box-sizing:border-box;margin:8px 0;padding:6px;font-size:12px;';
-    input.addEventListener('click', () => input.select());
+    input.style.cssText = 'width:100%;margin:6px 0;padding:6px;font-size:12px;';
+    input.onclick = () => input.select();
 
-    const buttons = document.createElement('div');
-    buttons.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
-
-    const copyLinkBtn = document.createElement('button');
-    copyLinkBtn.type = 'button';
-    copyLinkBtn.className = 'admin-retry';
-    copyLinkBtn.textContent = 'Copy Link';
-    copyLinkBtn.addEventListener('click', () => {
-      copyAdminText(link, `Link copied: ${name}`);
-    });
-
-    const copyMessageBtn = document.createElement('button');
-    copyMessageBtn.type = 'button';
-    copyMessageBtn.className = 'admin-retry';
-    copyMessageBtn.textContent = 'Copy WhatsApp Invite';
-    copyMessageBtn.addEventListener('click', () => {
-      copyAdminText(
-        formatWhatsAppInviteMessage(link),
-        `WhatsApp message copied: ${name}`
-      );
-    });
-
-    const copyWhatsAppLinkBtn = document.createElement('button');
-    copyWhatsAppLinkBtn.type = 'button';
-    copyWhatsAppLinkBtn.className = 'admin-retry';
-    copyWhatsAppLinkBtn.textContent = 'Copy WhatsApp Link';
-    copyWhatsAppLinkBtn.addEventListener('click', () => {
-      copyAdminText(
-        getWhatsAppShareUrl(guest),
-        `WhatsApp share link copied: ${name}`
-      );
-    });
-
-    const shareBtn = document.createElement('button');
-    shareBtn.type = 'button';
-    shareBtn.className = 'admin-retry';
-    shareBtn.textContent = 'Open WhatsApp';
-    shareBtn.addEventListener('click', () => {
-      window.open(
-        getWhatsAppShareUrl(guest),
-        '_blank',
-        'noopener,noreferrer'
-      );
-    });
-
-    buttons.append(
-      copyLinkBtn,
-      copyMessageBtn,
-      copyWhatsAppLinkBtn,
-      shareBtn
+    const btnRow = document.createElement('div');
+    btnRow.className = 'admin-preview-actions';
+    btnRow.append(
+      makeBtn('Copy Link', () => copyText(input.value, 'Link copied: ' + guest._name)),
+      makeBtn('Copy WhatsApp Invite',
+        () => copyText(formatWhatsAppInviteMessage(input.value), '✨ Copied for: ' + guest._name)),
+      makeBtn('WA Link',
+        () => copyText(getWhatsAppShareUrl(guest), 'WA link copied: ' + guest._name)),
+      makeBtn('Share ↗', () => openShare(guest))
     );
-
-    wrap.append(title, input, buttons);
+    wrap.append(title, input, btnRow);
     output.append(wrap);
   }
 }
 
-async function showInvitationLinks() {
-  try {
-    const result = await adminRequest('/api/admin?action=links');
-    generatedGuests = result.links || result.guests || [];
-    renderInvitationLinks();
-    setNotice(`${getShownGuests().length} invitation links පෙන්වයි.`);
-  } catch (error) {
-    setNotice(error.message);
+function renderImportPreview() {
+  const box = $('importPreview');
+  if (!box) return;
+  box.replaceChildren();
+  if (!NEW_PREVIEW.length) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+
+  const ok = NEW_PREVIEW.length === EXPECTED;
+  const head = document.createElement('div');
+  head.className = 'admin-preview-head';
+  const h = document.createElement('strong');
+  h.textContent = `🆕 Import → Links: ${NEW_PREVIEW.length} / ${EXPECTED} ${ok ? '✅ equal' : '⚠️ Sync Count ඔබන්න'}`;
+  const actions = document.createElement('div');
+  actions.className = 'admin-preview-actions';
+  actions.append(
+    makeBtn('🚀 Share ALL to WhatsApp', shareAllToWhatsApp),
+    makeBtn('📋 Copy ALL New Messages',
+      () => copyText(formatBulkMessages(NEW_PREVIEW), 'අලුත් සියලු පණිවිඩ Copy උණා ✓')),
+    makeBtn('🔄 Sync Count', syncImportedCount)
+  );
+  head.append(h, actions);
+
+  const table = document.createElement('table');
+  table.className = 'admin-preview-table';
+  table.innerHTML = '<thead><tr><th>Row</th><th>Sheet Name</th><th>Invitation Name</th><th>Pax</th><th>Phone</th><th>WhatsApp Preview</th><th>Actions</th></tr></thead>';
+  const tb = document.createElement('tbody');
+
+  for (const g of NEW_PREVIEW) {
+    const tr = document.createElement('tr');
+    const td = (text, css = '') => {
+      const c = document.createElement('td');
+      c.textContent = text;
+      if (css) c.style.cssText = css;
+      return c;
+    };
+    const msg = formatWhatsAppInviteMessage(g._link);
+    const preview = msg.split('\n').slice(0, 3).join('\n') + `\n…\n${g._link}`;
+
+    const tdAct = document.createElement('td');
+    const act = document.createElement('div');
+    act.className = 'admin-preview-actions';
+    act.append(
+      makeBtn('Share ↗', () => openShare(g)),
+      makeBtn('Copy Invite', () => copyText(msg, 'Copied for: ' + g._name)),
+      makeBtn('WA Link', () => copyText(getWhatsAppShareUrl(g), 'WA link copied: ' + g._name)),
+      makeBtn('Copy Link', () => copyText(g._link, 'Link copied: ' + g._name))
+    );
+    tdAct.append(act);
+
+    tr.append(
+      td(String(g._row || '-')),
+      td(g._sheetName || '-'),
+      td(g._label || g._name),
+      td(String(g._max)),
+      td(g._phone || '—'),
+      td(preview, 'wa-preview-text'),
+      tdAct
+    );
+    tb.append(tr);
   }
+  table.append(tb);
+  box.append(head, table);
 }
 
-$('linkNameSearch')?.addEventListener('input', renderInvitationLinks);
-$('newLinksOnly')?.addEventListener('change', renderInvitationLinks);
+/* =========================================================
+   ★ SEQUENCE: Import → Generate exact count → Search → Share
+========================================================= */
+async function syncImportedCount() {
+  if (LAST_IMPORT) {
+    ACTIVE_LINKS = await resolveImportedLinks(LAST_IMPORT.rows, LAST_IMPORT.result, EXPECTED);
+  } else {
+    await loadAllLinks();
+    ACTIVE_LINKS = ALL_LINKS;
+    EXPECTED = ALL_LINKS.length;
+  }
+  NEW_PREVIEW = ACTIVE_LINKS;
+  SCOPE = 'imported';
+  renderLinksToolbar();
+  applySearch();
+  renderImportPreview();
 
+  const ok = ACTIVE_LINKS.length === EXPECTED;
+  setNotice(ok
+    ? `✅ Import ${EXPECTED} = Links ${ACTIVE_LINKS.length}. Search කරන්න හෝ 🚀 එක click එකෙන් WhatsApp එකට යවන්න.`
+    : `⚠️ Links ${ACTIVE_LINKS.length} / ${EXPECTED}. Backend token එක තව හැදෙනවා — 🔄 Sync Count ඔබන්න.`);
+  return ok;
+}
+
+// "Generate Invitation Links" බටන් එක දැන් මේ sequence එකම නැවත ක්‍රියාත්මක කරනවා
+async function showInvitationLinks() {
+  try { await syncImportedCount(); }
+  catch (error) { setNotice(error.message); }
+}
+
+/* =========================================================
+   SHEET PASTE PARSER (id / token / phone optional)
+========================================================= */
 function parsePastedSheet(text) {
   const rows = [];
-  let row = [];
-  let cell = '';
-  let quoted = false;
+  let row = [], cell = '', quoted = false;
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
     if (character === '"') {
-      if (quoted && text[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else {
-        quoted = !quoted;
-      }
+      if (quoted && text[index + 1] === '"') { cell += '"'; index += 1; }
+      else quoted = !quoted;
     } else if (character === '\t' && !quoted) {
-      row.push(cell);
-      cell = '';
+      row.push(cell); cell = '';
     } else if ((character === '\n' || character === '\r') && !quoted) {
       if (character === '\r' && text[index + 1] === '\n') index += 1;
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = '';
-    } else {
-      cell += character;
-    }
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += character;
   }
   row.push(cell);
-  if (row.some((value) => value.trim())) rows.push(row);
-  const normalize = (value) => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (row.some((v) => v.trim())) rows.push(row);
+
+  const normalize = (v) => v.trim().toLowerCase().replace(/\s+/g, ' ');
   const headerIndex = rows.findIndex((values) => {
-    const headers = values.map(normalize);
-    return headers.some((value) => value === 'name') &&
-      headers.some((value) => value.includes('name on the invitation card')) &&
-      headers.some((value) => value.includes('invitation card')) &&
-      headers.some((value) => value.includes('pax'));
+    const h = values.map(normalize);
+    return h.some(v => v === 'name') &&
+      h.some(v => v.includes('name on the invitation card')) &&
+      h.some(v => v.includes('invitation card')) &&
+      h.some(v => v.includes('pax'));
   });
-  if (headerIndex < 0) {
-    throw new Error('Could not find the Sheet2 column headings. Paste the complete tab, including its headings.');
-  }
+  if (headerIndex < 0) throw new Error('Could not find the Sheet2 column headings. Paste the complete tab, including its headings.');
+
   const headers = rows[headerIndex].map(normalize);
-  const sourceNameIndex = headers.findIndex((value) => value === 'name');
-  const labelIndex = headers.findIndex((value) => value.includes('name on the invitation card'));
-  const methodIndex = headers.findIndex((value) => value.includes('invitation card') && !value.includes('name on the invitation card'));
-  const paxIndex = headers.findIndex((value) => value.includes('pax'));
+  const sourceNameIndex = headers.findIndex(v => v === 'name');
+  const labelIndex = headers.findIndex(v => v.includes('name on the invitation card'));
+  const methodIndex = headers.findIndex(v => v.includes('invitation card') && !v.includes('name on the invitation card'));
+  const paxIndex = headers.findIndex(v => v.includes('pax'));
+  const phoneIndex = headers.findIndex(v => v.includes('phone') || v.includes('whatsapp') || v.includes('contact') || v.includes('mobile'));
+  const idIndex = headers.findIndex(v => v === 'id' || v.includes('guest id'));
+  const tokenIndex = headers.findIndex(v => v.includes('token'));
+
   return rows.slice(headerIndex + 1).map((values, index) => {
     const pax = Number.parseInt((values[paxIndex] || '').trim(), 10);
     return {
@@ -420,61 +604,38 @@ function parsePastedSheet(text) {
       invitationLabel: values[labelIndex] || '',
       deliveryMethod: values[methodIndex] || '',
       maxAttendees: Number.isInteger(pax) && pax > 0 ? pax : 1,
+      phone: phoneIndex >= 0 ? (values[phoneIndex] || '').trim() : '',
+      id: idIndex >= 0 ? (values[idIndex] || '').trim() : '',
+      token: tokenIndex >= 0 ? (values[tokenIndex] || '').trim() : '',
     };
   });
 }
 
+/* =========================================================
+   EVENTS
+========================================================= */
 $('adminImportGuests').addEventListener('click', async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
-  setNotice('Checking Sheet2 rows...');
-
+  setNotice('1/3 Checking Sheet2 rows...');
   try {
     const rows = parsePastedSheet($('guestSheetPaste').value);
-
-    // Import කිරීමට පෙර තිබූ guest IDs.
-    const before = await adminRequest('/api/admin');
-    const beforeGuests = before.guests || before.links || [];
-    const previousIds = new Set(
-      beforeGuests.map(getGuestId).filter(Boolean)
-    );
-
-    // ඔබගේ පවතින import API එක.
     const result = await adminRequest('/api/admin', {
       method: 'POST',
       body: JSON.stringify({ action: 'import-online', rows }),
     });
 
-    // Import වූ පසු අලුත් වූ guest IDs සොයාගන්න.
-    const after = await adminRequest('/api/admin');
-    const afterGuests = after.guests || after.links || [];
+    const imp = result.imported ?? result.importedCount ?? 0;
+    const upd = result.updated ?? result.updatedCount ?? 0;
+    const skp = result.skipped ?? 0;
+    // Online guests ගණන = අලුත් + යාවත්කාලීන  (= rows - skipped)
+    EXPECTED = Math.max(0, Math.min(rows.length, (imp + upd) || (rows.length - skp)));
+    LAST_IMPORT = { rows, result };
 
-    const newIds = [...new Set(
-      afterGuests
-        .map(getGuestId)
-        .filter((id) => id && !previousIds.has(id))
-    )];
-
-    sessionStorage.setItem(
-      LATEST_NEW_IDS_KEY,
-      JSON.stringify(newIds)
-    );
-
-    if ($('newLinksOnly')) {
-      $('newLinksOnly').checked = true;
-    }
-
-    const imported = result.imported ?? result.importedCount ?? 0;
-    const updated = result.updated ?? result.updatedCount ?? 0;
-    const skipped = result.skipped ?? 0;
-
-    await refreshDashboard();
-    await showInvitationLinks();
-
-    setNotice(
-      `New: ${imported}; Updated: ${updated}; Skipped: ${skipped}. ` +
-      `Latest import එකේ අලුත් links ${newIds.length} ක් පෙන්වයි.`
-    );
+    setNotice(`2/3 Imported ${imp}, updated ${upd} → generating exactly ${EXPECTED} links...`);
+    await refreshDashboard();          // 3/3 table එක update
+    await syncImportedCount();         // ගණන සමාන කරලා search + preview + share සූදානම්
+    setNotice(`✅ Import ${EXPECTED} = Links ${ACTIVE_LINKS.length}. 🚀 Share ALL to WhatsApp එක click එකයි / 🔍 Search කරන්න පුළුවන්.`);
   } catch (error) {
     setNotice(error.message);
   } finally {
@@ -493,40 +654,46 @@ $('adminAuthForm').addEventListener('submit', async (event) => {
 $('adminRefresh').addEventListener('click', refreshDashboard);
 $('adminLinks').addEventListener('click', showInvitationLinks);
 
+const searchEl = $('linkSearch');
+if (searchEl) searchEl.addEventListener('input', applySearch);
+
 $('adminLogout').addEventListener('click', () => {
   sessionStorage.removeItem(ADMIN_TOKEN_KEY);
   $('adminToken').value = '';
   $('adminDashboard').classList.add('hidden');
   $('invitationLinks').replaceChildren();
+  const box = $('importPreview');
+  if (box) { box.replaceChildren(); box.classList.add('hidden'); }
+  const bar = $('linksToolbar');
+  if (bar) bar.classList.add('hidden');
+  const bulk = $('bulkButtons');
+  if (bulk) bulk.replaceChildren();
+  ALL_LINKS = []; ACTIVE_LINKS = []; NEW_PREVIEW = [];
+  LAST_IMPORT = null; EXPECTED = 0; SCOPE = 'imported'; TOOLBAR_READY = false;
   setNotice('Dashboard locked.');
 });
 
-// Copy plain link or formatted WhatsApp message from dashboard table
+// Dashboard table එකේ buttons එක delegation එකකින්
 $('adminRsvpRows').addEventListener('click', async (event) => {
-  const linkBtn = event.target.closest('[data-link]');
-  const waBtn = event.target.closest('[data-wa]');
+  const shareBtn  = event.target.closest('[data-share]');
+  const waLinkBtn = event.target.closest('[data-walink]');
+  const waBtn     = event.target.closest('[data-wa]');
+  const linkBtn   = event.target.closest('[data-link]');
 
-  // Plain Link Copy
-  if (linkBtn && linkBtn.dataset.link) {
-    try {
-      await navigator.clipboard.writeText(linkBtn.dataset.link);
-      setNotice('Invitation link copied!');
-    } catch {
-      setNotice('Could not copy link. Please copy manually.');
-    }
+  if (shareBtn && shareBtn.dataset.share) {
+    window.open(buildWhatsAppShareUrl(shareBtn.dataset.share, shareBtn.dataset.phone || ''), '_blank', 'noopener,noreferrer');
     return;
   }
-
-  // Formatted WhatsApp Message Copy
-  if (waBtn && waBtn.dataset.wa) {
-    try {
-      const formattedMsg = formatWhatsAppInviteMessage(waBtn.dataset.wa);
-      await navigator.clipboard.writeText(formattedMsg);
-      setNotice('✨ WhatsApp invitation message copied!');
-    } catch {
-      setNotice('Could not copy WhatsApp message. Please copy manually.');
-    }
+  if (waLinkBtn && waLinkBtn.dataset.walink) {
+    await copyText(buildWhatsAppShareUrl(waLinkBtn.dataset.walink, waLinkBtn.dataset.phone || ''), 'WhatsApp share link copied!');
     return;
+  }
+  if (waBtn && waBtn.dataset.wa) {
+    await copyText(formatWhatsAppInviteMessage(waBtn.dataset.wa), '✨ WhatsApp invitation copied!');
+    return;
+  }
+  if (linkBtn && linkBtn.dataset.link) {
+    await copyText(linkBtn.dataset.link, 'Invitation link copied!');
   }
 });
 
@@ -535,51 +702,3 @@ if (savedToken) {
   $('adminToken').value = savedToken;
   refreshDashboard();
 }
-
-
-$('exportInviteCsv')?.addEventListener('click', () => {
-  const guests = getShownGuests();
-
-  if (!guests.length) {
-    setNotice('Export කිරීමට links නැත.');
-    return;
-  }
-
-  function csvCell(value) {
-    let text = String(value ?? '').replace(/\r?\n/g, ' ');
-
-    // Spreadsheet formula injection වැළැක්වීම.
-    if (/^\s*[=+\-@]/.test(text)) {
-      text = "'" + text;
-    }
-
-    return `"${text.replace(/"/g, '""')}"`;
-  }
-
-  const rows = [
-    ['Invitation Name', 'Normal Invitation Link', 'WhatsApp Share Link'],
-    ...guests.map((guest) => [
-      getInvitationName(guest),
-      getGuestLink(guest),
-      getWhatsAppShareUrl(guest),
-    ]),
-  ];
-
-  const csv = '\uFEFF' +
-    rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
-
-  const blob = new Blob([csv], {
-    type: 'text/csv;charset=utf-8',
-  });
-
-  const downloadUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = downloadUrl;
-  anchor.download = 'wedding-invitation-links.csv';
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-
-  setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-  setNotice(`${guests.length} links CSV එකට download වුණා.`);
-});

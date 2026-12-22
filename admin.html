@@ -6,7 +6,37 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#fcf9f2" />
   <title>Wedding RSVP Admin</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=4" />
+
+  <!-- Links Toolbar / Import Preview styles (style.css එකේ නැත්නම් මේක සෑහෙනවා) -->
+  <style>
+    .admin-links-toolbar,
+    .admin-preview { margin:14px 0; padding:12px; border:1px solid #e4d9bf; border-radius:10px; background:#fff; }
+    .admin-links-toolbar { display:flex; flex-direction:column; gap:8px; }
+    .admin-links-toolbar input {
+      width:100%; padding:10px 12px; font-size:14px;
+      border:1px solid #d8c79c; border-radius:8px; box-sizing:border-box;
+    }
+    .admin-search-count { font-size:12px; opacity:.7; }
+    .admin-bulk-buttons,
+    .admin-preview-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .admin-preview-head {
+      display:flex; justify-content:space-between; align-items:center;
+      gap:10px; flex-wrap:wrap; margin-bottom:10px;
+    }
+    .admin-preview-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .admin-preview-table th,
+    .admin-preview-table td { border:1px solid #eee; padding:8px; text-align:left; vertical-align:top; }
+    .admin-preview-table th {
+      background:#faf6ec; font-family:'Cinzel',serif;
+      font-size:11px; text-transform:uppercase; letter-spacing:1px;
+    }
+    .wa-preview-text { max-width:260px; white-space:pre-wrap; word-break:break-word; opacity:.75; }
+    .admin-retry { cursor:pointer; }
+    @media (max-width:600px) {
+      .admin-preview-table { display:block; overflow-x:auto; white-space:nowrap; }
+    }
+  </style>
 </head>
 <body>
   <main class="admin-page">
@@ -59,37 +89,37 @@
         <button id="adminImportGuests" class="admin-button" type="button">Import online guests</button>
       </section>
 
-      <div class="admin-link-tools">
-  <input
-    id="linkNameSearch"
-    type="search"
-    placeholder="Search invitation name..."
-    aria-label="Search invitation name"
-  />
+      <!-- 🆕 අලුතින් import වුණු ඒවා විතරයි (JS එක hidden අයින් කරනවා) -->
+      <div id="importPreview" class="admin-preview hidden"></div>
 
-  <label>
-    <input id="newLinksOnly" type="checkbox" checked />
-    Show only guests added in the latest import
-  </label>
-
-  <button id="exportInviteCsv" type="button">
-    Download shown links (CSV)
-  </button>
-</div>
+      <!-- 🔍 Search + 1-click Share ALL (JS එක hidden අයින් කරලා buttons හදනවා) -->
+      <div id="linksToolbar" class="admin-link-tools admin-links-toolbar hidden">
+        <input
+          id="linkSearch"
+          type="search"
+          placeholder="Search invitation / guest name / ID..."
+          aria-label="Search generated invitation links"
+          autocomplete="off"
+        />
+        <span id="linkSearchCount" class="admin-search-count"></span>
+        <div id="bulkButtons" class="admin-bulk-buttons"></div>
+      </div>
 
       <div id="adminSummary" class="admin-summary"></div>
       <div id="invitationLinks" class="admin-links" aria-live="polite"></div>
 
       <div class="admin-table-wrap">
         <table class="admin-table">
+          <!-- admin.js renderDashboard() එක මේ 7ම නැවත ලියනවා → static එකත් එහෙමම දැම්මා -->
           <thead>
             <tr>
               <th scope="col">Guest</th>
-              <th scope="col">RSVP</th>
-              <th scope="col">Guests</th>
-              <th scope="col">Email</th>
-              <th scope="col">WhatsApp</th>
-              <th scope="col">Received</th>
+              <th scope="col">Max</th>
+              <th scope="col">Status</th>
+              <th scope="col">Count</th>
+              <th scope="col">Message</th>
+              <th scope="col">Submitted</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody id="adminRsvpRows"></tbody>
@@ -97,6 +127,7 @@
       </div>
     </section>
   </main>
+
   <script src="admin.js" defer></script>
 </body>
 </html>
