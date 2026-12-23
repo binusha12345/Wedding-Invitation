@@ -8,7 +8,7 @@
 
 // ─── Wedding Date & Admin WhatsApp Number ─────────────────
 const WEDDING_DATE = new Date('2027-01-28T09:30:00');
-const ADMIN_WHATSAPP_NUMBER = '+94784152744'; // <-- ඔයාගේ WhatsApp අංකය මෙතනට දාන්න (උදා: 94771234567)
+const ADMIN_WHATSAPP_NUMBER = '+94768467015'; // <-- ඔයාගේ WhatsApp අංකය මෙතනට දාන්න (උදා: 94771234567)
 
 // ─── DOM Helper ───────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
